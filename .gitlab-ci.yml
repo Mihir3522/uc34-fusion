@@ -1,0 +1,79 @@
+# CI/CD: build -> test -> quality/security gates -> images -> deploy (manual, protected branch)
+stages: [build, test, quality, package, deploy]
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2"
+  REGISTRY: $CI_REGISTRY_IMAGE
+
+cache:
+  key: $CI_COMMIT_REF_SLUG
+  paths: [.m2/, web/node_modules/]
+
+java:
+  stage: test
+  image: maven:3.9-eclipse-temurin-25
+  script:
+    - cd services && mvn -B verify
+  artifacts:
+    when: always
+    reports: { junit: services/*/target/surefire-reports/TEST-*.xml }
+    paths: [services/*/target/site/jacoco/]
+
+python:
+  stage: test
+  image: python:3.13-slim
+  script:
+    - pip install -r fusion-engine/requirements-dev.txt ./simulator
+    - cd fusion-engine && ruff check app tests && pytest -q --junitxml=report.xml
+    - pip-audit -r requirements.txt
+  artifacts:
+    reports: { junit: fusion-engine/report.xml }
+
+web:
+  stage: test
+  image: node:22-alpine
+  script:
+    - cd web && npm ci && npm run lint && npm run build && npm audit --audit-level=high
+
+secrets-scan:
+  stage: quality
+  image: { name: zricethezav/gitleaks:v8.28.0, entrypoint: [""] }
+  script: [gitleaks detect --source . --no-banner --redact]
+
+sonarqube:
+  stage: quality
+  image: sonarsource/sonar-scanner-cli:11
+  rules: [{ if: '$SONAR_HOST_URL' }]
+  script:
+    - sonar-scanner -Dsonar.qualitygate.wait=true
+  allow_failure: false
+
+trivy-fs:
+  stage: quality
+  image: { name: aquasec/trivy:0.67.2, entrypoint: [""] }
+  script:
+    - trivy fs --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln,secret,misconfig .
+
+images:
+  stage: package
+  image: docker:28
+  services: [docker:28-dind]
+  rules: [{ if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH' }]
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
+    - docker build -t $REGISTRY/ingestion-service:$CI_COMMIT_SHORT_SHA -f services/ingestion-service/Dockerfile services
+    - docker build -t $REGISTRY/equipment-api:$CI_COMMIT_SHORT_SHA -f services/equipment-api/Dockerfile services
+    - docker build -t $REGISTRY/fusion-engine:$CI_COMMIT_SHORT_SHA -f fusion-engine/Dockerfile .
+    - docker build -t $REGISTRY/simulator:$CI_COMMIT_SHORT_SHA -f simulator/Dockerfile .
+    - docker build -t $REGISTRY/web:$CI_COMMIT_SHORT_SHA web
+    - for i in ingestion-service equipment-api fusion-engine simulator web; do
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.67.2 image --exit-code 1 --severity CRITICAL --ignore-unfixed $REGISTRY/$i:$CI_COMMIT_SHORT_SHA;
+        docker push $REGISTRY/$i:$CI_COMMIT_SHORT_SHA; done
+
+deploy-server:
+  stage: deploy
+  rules: [{ if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH', when: manual }]
+  image: alpine:3.22
+  script:
+    - apk add --no-cache openssh-client
+    - ssh -o StrictHostKeyChecking=accept-new $DEPLOY_USER@$DEPLOY_HOST "cd uc34 && git pull && IMAGE_TAG=$CI_COMMIT_SHORT_SHA docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d && ./scripts/smoke_test.sh"
