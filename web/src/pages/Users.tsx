@@ -135,7 +135,7 @@ export default function Users({ me }: { me: string }) {
         <div className="card">
           <h2>Add a user</h2>
           <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <label>Username<input className="input" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
+            <label>Username<input className="input" value={form.username} placeholder="lower-case, e.g. r.patel" onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') })} /></label>
             <label>Email<input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
             <label>First name<input className="input" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></label>
             <label>Last name<input className="input" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /></label>

@@ -7,6 +7,9 @@ server:
 spring:
   application:
     name: equipment-api
+  web:
+    error:
+      include-message: always
   servlet:
     multipart:
       max-file-size: 10MB
