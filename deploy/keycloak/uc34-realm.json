@@ -39,9 +39,6 @@
       "webOrigins": [
         "${PUBLIC_BASE_URL}"
       ],
-      "postLogoutRedirectUris": [
-        "${PUBLIC_BASE_URL}/*"
-      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "${PUBLIC_BASE_URL}/*"
