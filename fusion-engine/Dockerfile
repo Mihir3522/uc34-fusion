@@ -1,12 +1,11 @@
-# Build context: repository root (needs simulator/ for the shared data generator)
-FROM python:3.13-slim AS base
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=8 \
+    PYTHONPATH=/opt/simulator
 RUN useradd -r -u 10001 app && mkdir -p /data/models && chown app /data/models
 WORKDIR /app
 COPY fusion-engine/requirements.txt .
 RUN pip install -r requirements.txt
-COPY simulator /opt/simulator
-RUN pip install /opt/simulator
+COPY simulator/uc34sim /opt/simulator/uc34sim
 COPY fusion-engine/app ./app
 USER app
 EXPOSE 8000
