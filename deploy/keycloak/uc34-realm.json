@@ -1,0 +1,63 @@
+{
+  "realm": "uc34",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 900,
+  "passwordPolicy": "length(8)",
+  "roles": {
+    "realm": [
+      { "name": "OPERATOR", "description": "Equipment Operator: view, acknowledge alerts" },
+      { "name": "RELIABILITY_ENGINEER", "description": "Reliability Engineer: investigate, resolve, manage models" },
+      { "name": "PLANT_MANAGER", "description": "Fleet / Plant Manager: view fleet and comparison" },
+      { "name": "ADMIN", "description": "Administrator: devices, audit" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "uc34-web",
+      "name": "UC34 dashboard",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["${PUBLIC_BASE_URL}/*"],
+      "webOrigins": ["${PUBLIC_BASE_URL}"],
+      "postLogoutRedirectUris": ["${PUBLIC_BASE_URL}/*"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "${PUBLIC_BASE_URL}/*" },
+      "protocolMappers": [
+        {
+          "name": "uc34-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "uc34-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "uc34-smoke",
+      "name": "Smoke tests / API automation (password grant, disabled in prod)",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "uc34-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "uc34-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    { "username": "operator", "enabled": true, "email": "operator@uc34.local", "emailVerified": true, "firstName": "Demo", "lastName": "Operator",
+      "credentials": [{ "type": "password", "value": "${DEMO_OPERATOR_PASSWORD}", "temporary": false }], "realmRoles": ["OPERATOR"] },
+    { "username": "engineer", "enabled": true, "email": "engineer@uc34.local", "emailVerified": true, "firstName": "Demo", "lastName": "Engineer",
+      "credentials": [{ "type": "password", "value": "${DEMO_ENGINEER_PASSWORD}", "temporary": false }], "realmRoles": ["RELIABILITY_ENGINEER", "OPERATOR"] },
+    { "username": "manager", "enabled": true, "email": "manager@uc34.local", "emailVerified": true, "firstName": "Demo", "lastName": "Manager",
+      "credentials": [{ "type": "password", "value": "${DEMO_MANAGER_PASSWORD}", "temporary": false }], "realmRoles": ["PLANT_MANAGER"] },
+    { "username": "admin", "enabled": true, "email": "admin@uc34.local", "emailVerified": true, "firstName": "Demo", "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "${DEMO_ADMIN_PASSWORD}", "temporary": false }], "realmRoles": ["ADMIN", "RELIABILITY_ENGINEER", "OPERATOR", "PLANT_MANAGER"] }
+  ]
+}

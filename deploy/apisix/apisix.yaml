@@ -1,0 +1,57 @@
+# APISIX standalone routes. JWTs are validated by every service (Spring resource server / FastAPI);
+# the gateway does routing, request IDs, rate limiting, body-size limits and security headers.
+global_rules:
+  - id: 1
+    plugins:
+      request-id: {}
+      prometheus: {}
+      response-rewrite:
+        headers:
+          set:
+            X-Content-Type-Options: nosniff
+            Strict-Transport-Security: "max-age=31536000"
+upstreams:
+  - id: keycloak
+    nodes: { "keycloak:8080": 1 }
+    type: roundrobin
+    pass_host: pass
+  - id: ingestion
+    nodes: { "ingestion-service:8081": 1 }
+    type: roundrobin
+  - id: equipment
+    nodes: { "equipment-api:8080": 1 }
+    type: roundrobin
+  - id: fusion
+    nodes: { "fusion-engine:8000": 1 }
+    type: roundrobin
+  - id: web
+    nodes: { "web:8080": 1 }
+    type: roundrobin
+routes:
+  - id: auth
+    uri: /auth/*
+    upstream_id: keycloak
+    priority: 10
+  - id: ingest
+    uri: /ingest/v1/*
+    upstream_id: ingestion
+    priority: 10
+    plugins:
+      limit-req: { rate: 400, burst: 400, key: remote_addr, rejected_code: 429 }
+  - id: api
+    uri: /api/*
+    upstream_id: equipment
+    priority: 10
+    plugins:
+      limit-req: { rate: 100, burst: 200, key: remote_addr, rejected_code: 429 }
+  - id: ai
+    uri: /ai/v1/*
+    upstream_id: fusion
+    priority: 10
+    plugins:
+      limit-req: { rate: 50, burst: 100, key: remote_addr, rejected_code: 429 }
+  - id: web
+    uri: /*
+    upstream_id: web
+    priority: 0
+#END

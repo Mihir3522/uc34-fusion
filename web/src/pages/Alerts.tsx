@@ -1,0 +1,27 @@
+import { useState } from 'react';
+import { api } from '../api';
+import { usePoll } from '../components/ui';
+import AlertCard from './AlertCard';
+
+const FILTERS = [['', 'All'], ['OPEN', 'Open'], ['ACKNOWLEDGED', 'Acknowledged'], ['RESOLVED', 'Resolved']] as const;
+
+export default function Alerts({ roles }: { roles: string[] }) {
+  const [status, setStatus] = useState('');
+  const { data, error, reload } = usePoll(() => api.alerts({ status: status || undefined }), 3000, [status]);
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Explained alerts</h1>
+          <div className="sub">One alert per fault episode · drivers come from the fusion model itself</div>
+        </div>
+        <div className="seg" role="group" aria-label="Filter by status">
+          {FILTERS.map(([v, l]) => <button key={v} className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>{l}</button>)}
+        </div>
+      </div>
+      {error && <div className="error">{error}</div>}
+      {data?.map((a) => <AlertCard key={a.id} a={a} roles={roles} onChange={reload} />)}
+      {data && !data.length && <div className="card empty">No alerts — the fleet is operating normally.</div>}
+    </>
+  );
+}

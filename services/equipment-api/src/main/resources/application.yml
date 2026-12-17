@@ -1,0 +1,60 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: equipment-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/uc34}
+    username: ${DB_EQUIPMENT_USER:equipment}
+    password: ${DB_EQUIPMENT_PASSWORD}
+    hikari:
+      maximum-pool-size: 15
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema
+  flyway:
+    schemas: equipment
+    default-schema: equipment
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:kafka:9092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: latest
+      enable-auto-commit: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER}
+          jwk-set-uri: ${OIDC_JWKS_URL}
+          audiences: ${OIDC_AUDIENCE:uc34-api}
+
+uc34:
+  topics:
+    windows: ${TOPIC_FUSION_WINDOWS:fusion.windows}
+    baseline: ${TOPIC_BASELINE_ALARMS:baseline.alarms}
+    labels: ${TOPIC_TELEMETRY_LABELS:telemetry.labels}
+  alerts:
+    k: ${ALERT_K:3}
+    n: ${ALERT_N:5}
+    clear-windows: ${ALERT_CLEAR_WINDOWS:120}
+    cooldown-seconds: ${ALERT_COOLDOWN_SECONDS:600}
+    health-sample-seconds: 5
+    grace-seconds: 120
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
