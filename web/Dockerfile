@@ -10,7 +10,7 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 COPY --chmod=755 docker-entrypoint.sh /docker-entrypoint-uc34.sh
 USER root
-RUN chown 101 /usr/share/nginx/html
+RUN chown -R 101 /usr/share/nginx/html
 USER 101
 EXPOSE 8080
 ENTRYPOINT ["/docker-entrypoint-uc34.sh"]
