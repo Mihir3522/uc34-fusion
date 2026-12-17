@@ -113,3 +113,6 @@ td.num, th.num { text-align: right; }
 .recharts-cartesian-grid line { stroke: #2a2a2a; }
 .recharts-text { fill: var(--text-secondary); font-size: 12px; }
 .tt { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+
+/* sidebar pinned: profile, language and sign-out stay visible while the page scrolls */
+.nav { position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; align-self: start; }
