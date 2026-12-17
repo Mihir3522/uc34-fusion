@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { t } from '../i18n';
-import { ago, usePoll } from '../components/ui';
+import { ago, matches, usePoll } from '../components/ui';
 import type { SettingView } from '../types';
 
 function SettingRow({ s, onSaved }: { s: SettingView; onSaved: (msg: string) => void }) {
@@ -23,7 +23,7 @@ function SettingRow({ s, onSaved }: { s: SettingView; onSaved: (msg: string) => 
         ) : (
           <span style={{ display: 'inline-flex', gap: 8 }}>
             <input id={`set-${s.key}`} type="number" min={s.min} max={s.max} value={value} onChange={(e) => setValue(e.target.value)}
-              style={{ width: 90, padding: 6, background: 'var(--surface-2)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 6 }} />
+              className="input" style={{ width: 90 }} />
             <button className="btn" disabled={value === s.value} onClick={() => save(value)}>Save</button>
           </span>
         )}
@@ -40,6 +40,10 @@ export default function Admin() {
   const jobs = usePoll(api.jobs, 15000);
   const connectors = usePoll(api.connectors, 60000);
   const [msg, setMsg] = useState<string | null>(null);
+  const [auditFind, setAuditFind] = useState('');
+  const [deviceFind, setDeviceFind] = useState('');
+  const auditShown = (audit.data ?? []).filter((e) => matches(auditFind, e.actor, e.action, e.entityType, e.entityId, e.details));
+  const devicesShown = (devices.data ?? []).filter((d) => matches(deviceFind, d.deviceId, d.assetId, d.enabled ? 'enabled' : 'disabled'));
   const rotate = async (id: string) => {
     if (!window.confirm(`Rotate the key for ${id}? The device stops sending until it has the new key.`)) return;
     const r = await api.rotateDevice(id);
@@ -108,23 +112,33 @@ export default function Admin() {
           </div>
           <div className="card">
             <h2>Audit trail</h2>
+            <div className="filters">
+              <label className="grow">Search<input type="search" placeholder="Person, action or item" value={auditFind} onChange={(e) => setAuditFind(e.target.value)} /></label>
+              <span className="count">{auditShown.length} of {audit.data?.length ?? 0} latest entries</span>
+            </div>
+            <div className="table-wrap" style={{ maxHeight: 320 }}>
             <table>
               <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th></tr></thead>
               <tbody>
-                {audit.data?.slice(0, 8).map((e) => (
+                {auditShown.map((e) => (
                   <tr key={e.id}><td style={{ whiteSpace: 'nowrap' }}>{ago(e.ts)}</td><td>{e.actor}</td><td>{e.action}</td><td>{e.entityType} {e.entityId}</td></tr>
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>
       <h2>Devices</h2>
       <div className="card">
+        <div className="filters">
+          <label className="grow">Search<input type="search" placeholder="Device, asset, enabled or disabled" value={deviceFind} onChange={(e) => setDeviceFind(e.target.value)} /></label>
+          <span className="count">{devicesShown.length} of {devices.data?.length ?? 0} devices</span>
+        </div>
         <table>
           <thead><tr><th>Device</th><th>Asset</th><th>Status</th><th>Last seen</th><th /></tr></thead>
           <tbody>
-            {devices.data?.map((d) => (
+            {devicesShown.map((d) => (
               <tr key={d.deviceId}>
                 <td style={{ fontFamily: 'var(--mono)' }}>{d.deviceId}</td>
                 <td style={{ fontFamily: 'var(--mono)' }}>{d.assetId}</td>

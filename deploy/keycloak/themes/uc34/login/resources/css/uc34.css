@@ -1,0 +1,62 @@
+/* UC34 sign-in pages. Same palette as the dashboard (web/src/styles.css). */
+:root {
+  --uc34-navy: #0e1a2b;
+  --uc34-accent: #1b64be;
+  --keycloak-card-top-color: var(--uc34-accent);
+  --pf-v5-global--primary-color--100: var(--uc34-accent);
+  --pf-v5-global--primary-color--200: #174f97;
+  --pf-v5-global--link--Color: var(--uc34-accent);
+  --pf-v5-global--link--Color--hover: #174f97;
+}
+.pf-v5-theme-dark {
+  --uc34-accent: #338ced;
+  --pf-v5-global--primary-color--100: #338ced;
+  --pf-v5-global--primary-color--200: #519ced;
+  --pf-v5-global--link--Color: #6aabf1;
+  --pf-v5-global--link--Color--hover: #84b9f3;
+}
+
+/* Page: the product's navy in both light and dark mode, so the logo and name always read clearly. */
+.login-pf body, body#keycloak-bg {
+  background: linear-gradient(160deg, #0e1a2b 0%, #14284a 100%) no-repeat fixed;
+}
+
+/* Header: product mark above the product name. */
+#kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #ffffff;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  text-transform: none;
+  white-space: normal;
+  text-align: center;
+  padding: 8px 0 4px;
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: 68px;
+  height: 68px;
+  background: url("../img/logo.svg") center / contain no-repeat;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14);
+}
+#kc-header-wrapper::after {
+  content: "UC34 \00B7  Multisensor Fusion";
+  font-size: .85rem;
+  font-weight: 400;
+  color: #b6c2d1;
+  margin-top: -6px;
+}
+
+.pf-v5-c-login__main {
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(16, 24, 40, .16);
+  overflow: hidden;
+}
+.pf-v5-c-login__main-header { border-top-width: 4px; }
+.pf-v5-c-button { border-radius: 8px; }
+.pf-v5-c-form-control { border-radius: 8px; }

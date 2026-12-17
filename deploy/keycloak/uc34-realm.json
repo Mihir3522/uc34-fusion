@@ -1,6 +1,23 @@
 {
   "realm": "uc34",
   "enabled": true,
+  "displayName": "Equipment Intelligence",
+  "loginTheme": "uc34",
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "rememberMe": false,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "smtpServer": {
+    "host": "${SMTP_HOST}",
+    "port": "${SMTP_PORT}",
+    "from": "${SMTP_FROM}",
+    "fromDisplayName": "Equipment Intelligence",
+    "ssl": "${SMTP_SSL}",
+    "starttls": "${SMTP_STARTTLS}",
+    "auth": "${SMTP_AUTH}",
+    "user": "${SMTP_USER}",
+    "password": "${SMTP_PASSWORD}"
+  },
   "sslRequired": "external",
   "registrationAllowed": false,
   "bruteForceProtected": true,

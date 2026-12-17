@@ -57,16 +57,15 @@ public class KeycloakAdminClient {
         return json.mapOf(require(call("GET", "/users/" + enc(id), null)).body());
     }
 
-    public List<Map<String, Object>> usersWithRole(String role) {
-        return json.listOfMaps(require(call("GET", "/roles/" + enc(role) + "/users?max=500", null)).body());
-    }
 
     public List<Map<String, Object>> rolesOf(String userId) {
         return json.listOfMaps(require(call("GET", "/users/" + enc(userId) + "/role-mappings/realm", null)).body());
     }
 
-    public Map<String, Object> role(String name) {
-        return json.mapOf(require(call("GET", "/roles/" + enc(name), null)).body());
+    /** Realm roles the user does not hold yet but may be given (allowed with manage-users alone). */
+    public List<Map<String, Object>> availableRoles(String userId) {
+        return json.listOfMaps(
+                require(call("GET", "/users/" + enc(userId) + "/role-mappings/realm/available", null)).body());
     }
 
     /** @return the new user's id */

@@ -7,7 +7,7 @@ export default function Documents({ entityType, entityId, roles }: { entityType:
   const docs = usePoll(() => api.documents(entityType, entityId), 15000, [entityType, entityId]);
   const [msg, setMsg] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const canUpload = roles.some((r) => ['OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN'].includes(r));
+  const canUpload = roles.includes('P_DOC_UPLOAD');
   const upload = async (file: File | undefined) => {
     if (!file) return;
     try {

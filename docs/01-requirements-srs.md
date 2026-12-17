@@ -52,6 +52,11 @@ No live client data (rule 5). The data sources are:
 | FR-007 | Group and suppress duplicate alerts | One open alert per asset per fault episode; repeats increment a counter; cooldown suppression is counted | DOM-05 |
 | FR-008 | Compare the threshold baseline with fusion | Dashboard and API show false alarms per asset per day, precision/recall/F1 and detection lead time for both methods | DOM-06 |
 | FR-009 | Alert lifecycle | Operator can acknowledge; engineer can resolve; every action is audited | DOM-05 |
+| FR-011 | Role creation | An administrator creates, edits and deletes custom roles made of permissions from a fixed catalogue and gives them to users; the permissions take effect on the server within 10 s; every change is audited | Access management |
+| FR-012 | Reports with export | Seven reports run on screen with period, asset, severity and status filters; each exports as CSV exactly as filtered and can be printed; exports are audited and can be switched off | Reporting & Export |
+| FR-013 | List filters | Fleet, alerts, notifications, users, devices and audit trail can be narrowed by text and by their main attributes | Dashboard |
+| FR-014 | Self-service password reset | The sign-in page offers Forgot password; a single-use link valid for 5 minutes is emailed; the page carries the product logo | Identity |
+| FR-015 | Themes | Light and dark themes, switchable, remembered per browser; chart colours validated for both | Dashboard |
 | FR-010 | Model management | Train/re-train via API; versioned bundle stored in MinIO; the active version is visible | Model registry |
 
 ## 5. Non-functional requirements

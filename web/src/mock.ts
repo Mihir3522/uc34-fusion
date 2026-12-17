@@ -5,7 +5,8 @@
 import report from './mockReport.json';
 import type {
   AlertView, ApprovalView, AssetView, AuditView, DeviceView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo, Mode,
-  ConnectorView, DocumentView, JobsView, NotificationView, RoleInfo, SettingView, UserView,
+  ConnectorView, CustomRoles, DocumentView, JobsView, NotificationView, ReportInfo, ReportQuery, ReportResult, RoleInfo,
+  SettingView, UserView,
 } from './types';
 
 const ids = [...Array.from({ length: 10 }, (_, i) => `PMP-${String(i + 1).padStart(2, '0')}`),
@@ -73,6 +74,7 @@ export const roleMatrix = () => delay(ROLE_INFO);
 export const me = (): Promise<Me> =>
   delay({ username: 'demo.engineer', firstName: 'Demo', lastName: 'Engineer', email: 'demo.engineer@uc34.local',
     roles: ['OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN'], roleDetails: ROLE_INFO.filter((r) => r.role !== 'PLANT_MANAGER'),
+    customRoles: [], permissions: ['ALERT_ACK', 'ALERT_RESOLVE', 'DOC_UPLOAD', 'DOC_DELETE', 'AUDIT_VIEW'],
     sessionExpiresAt: new Date(Date.now() + 14 * 60_000).toISOString() });
 const userList: UserView[] = [
   { id: 'u1', username: 'admin', firstName: 'Demo', lastName: 'Admin', email: 'admin@uc34.local', enabled: true, roles: ['OPERATOR', 'RELIABILITY_ENGINEER', 'PLANT_MANAGER', 'ADMIN'] },
@@ -218,4 +220,58 @@ export function uploadDocument(entityId: string, filename: string, size: number)
   const d: DocumentView = { id: docList.length + 1, entityType: 'asset', entityId, filename, contentType: 'application/octet-stream', sizeBytes: size, uploadedBy: 'demo.engineer', uploadedAt: new Date().toISOString() };
   docList.unshift(d);
   return delay(d);
+}
+
+const customRoleState: CustomRoles = {
+  permissions: [
+    { code: 'ALERT_ACK', label: 'Acknowledge alerts' }, { code: 'ALERT_RESOLVE', label: 'Resolve alerts' },
+    { code: 'DOC_UPLOAD', label: 'Upload documents' }, { code: 'DOC_DELETE', label: 'Delete documents' },
+    { code: 'AUDIT_VIEW', label: 'View and export the audit trail' },
+  ],
+  roles: [{ name: 'SHIFT_SUPERVISOR', title: 'Shift supervisor', description: 'Managers who also close out alerts at shift end', permissions: ['ALERT_ACK', 'ALERT_RESOLVE', 'AUDIT_VIEW'], createdBy: 'admin', users: ['manager'] }],
+};
+export const customRoles = () => delay(customRoleState);
+export function saveCustomRole(r: { name: string; title: string; description: string; permissions: string[] }) {
+  const existing = customRoleState.roles.find((x) => x.name === r.name);
+  if (existing) Object.assign(existing, r);
+  else customRoleState.roles.push({ ...r, createdBy: 'demo.engineer', users: [] });
+  return delay(customRoleState);
+}
+export function deleteCustomRole(name: string) {
+  customRoleState.roles = customRoleState.roles.filter((r) => r.name !== name);
+  return delay(customRoleState);
+}
+export function assignCustomRoles(username: string, roles: string[]) {
+  customRoleState.roles.forEach((r) => {
+    r.users = r.users.filter((u) => u !== username);
+    if (roles.includes(r.name)) r.users.push(username);
+  });
+  return delay(customRoleState);
+}
+
+const REPORTS: ReportInfo[] = [
+  { id: 'fleet-status', title: 'Fleet health status', description: 'Current health index, operating mode and open alerts for every asset.', columns: ['asset_id', 'name', 'asset_type', 'site', 'mode', 'health_index', 'status', 'unresolved_alerts'], filters: ['asset'] },
+  { id: 'alert-register', title: 'Alert register', description: 'Every explained alert raised in the period, with its drivers, latency and who handled it.', columns: ['id', 'asset_id', 'status', 'severity', 'mode', 'primary_driver', 'hypothesis', 'raised_at', 'latency_ms', 'acknowledged_by', 'resolved_by'], filters: ['period', 'asset', 'severity', 'status'] },
+  { id: 'alert-summary', title: 'Alert summary by asset', description: 'Alert counts, response times and lowest health per asset in the period.', columns: ['asset_id', 'alerts', 'critical', 'unresolved', 'mean_latency_ms', 'lowest_health'], filters: ['period', 'asset'] },
+  { id: 'alarm-load', title: 'Alarm load: thresholds against fusion', description: 'Daily count of fixed-threshold alarms against fused alerts, and the reduction achieved.', columns: ['day', 'threshold_alarms', 'fusion_alerts', 'reduction_pct'], filters: ['period', 'asset'] },
+  { id: 'user-activity', title: 'User activity (audit trail)', description: 'Who did what and when: sign-ins, alert actions, role and setting changes, exports.', columns: ['time', 'actor', 'action', 'entity_type', 'entity_id', 'details'], filters: ['period'] },
+];
+export const reports = () => delay(REPORTS);
+export function runReport(id: string, q: ReportQuery): Promise<ReportResult> {
+  const info = REPORTS.find((r) => r.id === id) ?? REPORTS[0];
+  const list = alertList.filter((a) => (!q.asset || a.assetId === q.asset) && (!q.severity || a.severity === q.severity) && (!q.status || a.status === q.status));
+  let rows: ReportResult['rows'];
+  if (info.id === 'fleet-status') {
+    rows = ids.filter((i) => !q.asset || i === q.asset).map(view).map((a) => [a.assetId, a.name, a.assetType, a.site, a.mode, Math.round((a.healthIndex ?? 0) * 10) / 10, a.status, a.activeAlerts]);
+  } else if (info.id === 'alert-register') {
+    rows = list.map((a) => [a.id, a.assetId, a.status, a.severity, a.mode, a.primaryDriver, a.hypothesis, a.createdAt.slice(0, 19) + 'Z', a.latencyMs, a.acknowledgedBy, a.resolvedBy]);
+  } else if (info.id === 'alert-summary') {
+    rows = list.map((a) => [a.assetId, 1, a.severity === 'CRITICAL' ? 1 : 0, a.status === 'RESOLVED' ? 0 : 1, a.latencyMs, a.minHealth]);
+  } else if (info.id === 'alarm-load') {
+    rows = [[new Date().toISOString().slice(0, 10), 162, list.length, Math.round(1000 * (162 - list.length) / 162) / 10]];
+  } else {
+    rows = [['2026-12-17T09:41:00Z', 'operator', 'alert.acknowledge', 'alert', '38', '{"assetId":"MOB-04"}'], ['2026-12-17T09:40:00Z', 'admin', 'session.sign-in', 'user', 'admin', '']];
+  }
+  const now = new Date();
+  return delay({ id: info.id, title: info.title, columns: info.columns, rows, from: q.from ?? new Date(now.getTime() - 7 * 86400000).toISOString(), to: q.to ?? now.toISOString(), generatedAt: now.toISOString() });
 }

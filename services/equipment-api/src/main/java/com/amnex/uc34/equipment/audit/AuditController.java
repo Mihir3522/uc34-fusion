@@ -16,7 +16,7 @@ public class AuditController {
     }
 
     @GetMapping("/api/v1/audit")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('P_AUDIT_VIEW')")
     public List<AuditEntry> list(@RequestParam(defaultValue = "100") int limit) {
         return repo.findAllByOrderByTsDesc(PageRequest.of(0, Math.min(Math.max(limit, 1), 1000)));
     }

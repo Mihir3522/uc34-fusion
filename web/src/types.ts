@@ -111,7 +111,50 @@ export interface Me {
   email?: string;
   roles: string[];
   roleDetails?: RoleInfo[];
+  /** Custom roles held, and every permission the user has from built-in and custom roles together. */
+  customRoles?: string[];
+  permissions?: string[];
   sessionExpiresAt?: string | null;
+}
+
+export interface CustomRole {
+  name: string;
+  title: string;
+  description: string;
+  permissions: string[];
+  createdBy?: string;
+  users: string[];
+}
+
+export interface CustomRoles {
+  permissions: { code: string; label: string }[];
+  roles: CustomRole[];
+}
+
+export interface ReportInfo {
+  id: string;
+  title: string;
+  description: string;
+  columns: string[];
+  filters: ('period' | 'asset' | 'severity' | 'status')[];
+}
+
+export interface ReportResult {
+  id: string;
+  title: string;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+  from: string;
+  to: string;
+  generatedAt: string;
+}
+
+export interface ReportQuery {
+  from?: string;
+  to?: string;
+  asset?: string;
+  severity?: string;
+  status?: string;
 }
 
 export interface UserView {

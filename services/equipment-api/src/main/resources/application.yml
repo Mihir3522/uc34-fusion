@@ -1,6 +1,8 @@
 server:
   port: 8080
   shutdown: graceful
+  error:
+    include-message: always   # our own short reasons ("exports are switched off"), never stack traces
 
 spring:
   application:

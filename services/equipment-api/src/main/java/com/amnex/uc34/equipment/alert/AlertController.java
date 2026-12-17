@@ -56,7 +56,7 @@ public class AlertController {
     }
 
     @PostMapping("/{id}/acknowledge")
-    @PreAuthorize("hasAnyRole('OPERATOR','RELIABILITY_ENGINEER','ADMIN')")
+    @PreAuthorize("hasAuthority('P_ALERT_ACK')")
     @Transactional
     public AlertView acknowledge(@PathVariable long id, @RequestBody(required = false) ActionRequest req,
                                  Principal who) {
@@ -73,7 +73,7 @@ public class AlertController {
     }
 
     @PostMapping("/{id}/resolve")
-    @PreAuthorize("hasAnyRole('RELIABILITY_ENGINEER','ADMIN')")
+    @PreAuthorize("hasAuthority('P_ALERT_RESOLVE')")
     @Transactional
     public AlertView resolve(@PathVariable long id, @RequestBody(required = false) ActionRequest req, Principal who) {
         Alert a = find(id);

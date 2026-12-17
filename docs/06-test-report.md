@@ -84,12 +84,17 @@ An earlier 10-minute run (`e2e_local_10min_unsettled.json`) restarted the engine
 | fusion-engine pytest (windowing, models, policy, streaming == batch, API/auth, maker-checker) | **25 passed** |
 | ruff lint + security rules (S) on fusion-engine | clean |
 | Java unit tests: AlertPolicy, ExplanationBuilder, ComparisonCalculator, Csv, ApprovalRules, SettingRules, DocumentRules, UserRules, GenericConnectorMapper, DeviceKeys, TelemetryValidator | **34 passed** (compiled with JDK 21 against a JUnit stand-in; see §5) |
-| Java syntax parse (tree-sitter) of all 99 Java files | 0 errors |
+| Java unit tests added for custom roles and reports: Permissions (6), ReportCatalogue (3) plus the existing UserRules and Csv | **16 passed** in this run (9 of them new); 43 Java logic tests in total |
+| Java syntax parse (tree-sitter) of all 106 Java files | 0 errors |
+| Report SQL: all seven reports run on PostgreSQL 18.7 with and without the asset filter; returned columns match the declared columns | OK |
+| Migration V6 (custom roles) on PostgreSQL 18.7 and 16.15; `verify.sql` now checks 11 integrity rules | OK |
+| Keycloak 26.4.7 (run locally from the official distribution): realm file imports; sign-in theme renders in light and dark; Forgot Password sends the email and the link opens the new-password page; `keycloak-apply.sh` settings applied to a realm imported from the previous file; every Admin API call used by the Users page succeeds with the restricted service account | OK |
+| UI render check in both themes (Playwright, mock data): fleet, alerts, reports, users with custom roles, administration, comparison, asset, notifications, profile | Rendered, no app console errors |
 | Database on **PostgreSQL 18.7**: `database/install.sh`, `verify.sql` (8 integrity rules refuse bad data), deployment init script, server settings, the application's typical writes, read-only role | OK |
 | Same scripts on PostgreSQL 16.15 | OK |
 | React: `tsc -b` strict + `vite build` | OK |
 | UI render check (Playwright, mock data): fleet, alerts, asset, comparison, models, notifications, administration (setting save, run job), help, documents, profile, users (create, change role), language switch | Rendered, no app console errors |
-| `docker compose config` | valid (14 images) |
+| `docker compose config` | valid (16 services) |
 | Key derivation Java ↔ Python | identical (test vector) |
 
 ## 5. Open items: must run on the server (19 Dec)
@@ -98,13 +103,14 @@ These steps need Maven Central and Docker, which the build workspace did not hav
 
 | # | Check | Command | Result |
 |---|---|---|---|
-| 1 | Java full build + JUnit (Spring Boot 4, JDK 25) | `cd services && mvn -B verify` | ☐ |
-| 2 | Stack up + healthy | `docker compose … up -d --build && docker compose … ps` | ☐ |
-| 3 | Smoke test (sign-in, 401, 20 HI, explained alert, latency ≤ 5 s) | `./scripts/smoke_test.sh` | ☐ |
+| 1 | Java full build + JUnit (Spring Boot 4, JDK 25) | `cd services && mvn -B verify` | ☑ 17 Dec, Codespace: both service images built (version before I-5). ☐ Rebuild with the I-5 changes |
+| 2 | Stack up + healthy | `docker compose … up -d --build && docker compose … ps` | ☑ 17 Dec, Codespace: all containers up; Java services and fusion-engine healthy. ☐ Repeat on the jury server |
+| 3 | Smoke test (sign-in, 401, 20 HI, explained alert, latency ≤ 5 s) | `./scripts/smoke_test.sh` | ◐ 17 Dec, Codespace, without fault injection: 6 of 6 PASS (20/20 health index, 1,370 readings/s). ☐ Full run with injected fault; ☐ new checks for reports and custom roles |
 | 4 | Gateway → Java ingestion ≥ 1,000 msg/s | `scripts/load_test.py --rate 3000` | ☐ |
 | 5 | Trivy fs + image, gitleaks, SonarQube gate | CI pipeline | ☐ |
 | 6 | Common modules on the live stack: change a setting, run both jobs, upload and download a document, export CSV, approve a model as a second user, post to `/ingest/v1/connectors/generic`, read `integration.alert-events` | Dashboard + `docker compose exec kafka …` | ☐ |
 | 6a | Access journey on the live stack: sign in, forced password change for a new user, profile, create user, change roles, disable, sign out; confirm the audit entries | Dashboard as `admin` and as the new user | ☐ |
+| 6b | I-5 features on the live stack: create a custom role, give it to `manager`, confirm Resolve appears for that user; run each report and export CSV; Forgot Password email arrives in the demo inbox; theme switch | Dashboard + `http://127.0.0.1:8025` | ☐ |
 | 7 | Backup then restore on a scratch copy | `bash scripts/backup.sh` · `bash scripts/restore.sh backups/<stamp>` | ☐ |
 
 ## 6. Known limitations

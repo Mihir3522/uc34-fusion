@@ -71,7 +71,7 @@ public class ReportController {
     }
 
     @GetMapping("/audit.csv")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('P_AUDIT_VIEW')")
     public ResponseEntity<String> audit(Principal who) {
         Csv csv = new Csv().row("time", "actor", "action", "entity_type", "entity_id", "details");
         for (AuditEntry e : auditRepo.findAllByOrderByTsDesc(PageRequest.of(0, 5000))) {

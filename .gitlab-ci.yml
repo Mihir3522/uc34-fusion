@@ -21,9 +21,9 @@ java:
 
 python:
   stage: test
-  image: python:3.13-slim
+  image: python:3.13-slim-bookworm
   script:
-    - pip install -r fusion-engine/requirements-dev.txt ./simulator
+    - pip install -r fusion-engine/requirements-dev.txt && export PYTHONPATH=$CI_PROJECT_DIR/simulator
     - cd fusion-engine && ruff check app tests && pytest -q --junitxml=report.xml
     - pip-audit -r requirements.txt
   artifacts:

@@ -17,6 +17,10 @@ Open `http://<server>:9080` and sign in with your Keycloak account.
 4. You are signed out automatically after 30 minutes without activity.
 5. To leave, select **Sign out** in the menu or on My profile.
 
+**Forgotten password:** on the sign-in page select **Forgot Password?**, enter your username or email, and open the link in the email within 5 minutes to choose a new password. If no email arrives, ask an administrator to reset your password. (On the demo deployment the email goes to the demo inbox, see the runbook.)
+
+**Light or dark:** the button at the bottom of the menu switches the theme; the choice is remembered in this browser.
+
 ## My profile
 
 Select your name at the bottom of the menu. The page shows your account details, what each of your roles is responsible for and allowed to do, your language, and a link to change your password or set up two-factor sign-in.
@@ -26,7 +30,11 @@ Select your name at the bottom of the menu. The page shows your account details,
 - **Add a user:** enter username, email, name and at least one role. A temporary password is shown once; pass it to the user.
 - **Change roles:** tick or untick a role in the user's row. The user is signed out and gets the new roles at next sign-in.
 - **Reset password / Disable:** per user. You cannot disable yourself or remove your own Administrator role.
-- The **Roles and responsibilities** table on the same page describes the four roles.
+- The **Built-in roles and responsibilities** table on the same page describes the four built-in roles.
+- **Create a role:** under *Create a role* enter a name (capitals, for example `SHIFT_SUPERVISOR`), a title and tick the permissions it adds: acknowledge alerts, resolve alerts, upload documents, delete documents, view and export the audit trail. Then tick the role for a user in the *Custom roles* column. It applies within 10 seconds, without signing out.
+- A custom role only **adds** to the user's built-in role. User management, settings, devices and model training cannot be delegated.
+- **Edit / Delete** a custom role in the *Custom roles* table. Deleting it removes its permissions from everyone who held it.
+- **Filter** the user list by text, role or status.
 
 ## Fleet health (home)
 
@@ -79,6 +87,26 @@ Both are recorded in the audit log.
 ## Notifications
 
 Every opened alert appears here once, newest first. If an administrator has configured a webhook, the same message is also sent there (for example to a Teams or Slack channel).
+
+## Reports
+
+Open **Reports**, choose a report, set the filters and select **Run report**.
+
+| Report | Shows | Filters |
+|---|---|---|
+| Fleet health status | Current health, mode and open alerts per asset | Asset |
+| Alert register | Every alert with drivers, latency and who handled it | Period, asset, severity, status |
+| Alert summary by asset | Counts, response times, lowest health | Period, asset |
+| Alarm load: thresholds against fusion | Daily alarms for each method and the reduction | Period, asset |
+| Health trend (hourly) | Average and lowest health per hour | Period, asset |
+| Operating mode utilisation | Share of time idle, under load, in transit | Period, asset |
+| User activity (audit trail) | Who did what and when (needs the audit permission) | Period |
+
+**Export CSV** downloads exactly the filtered report; **Print / save as PDF** prints the table. *Find in results* narrows the rows on screen only. Periods are whole days in UTC, at most 92 days.
+
+## Filters
+
+Fleet health, Alerts, Notifications, Users, Devices and the audit trail each have a filter bar. Type in **Search** or choose from the lists; the count on the right shows how many rows match; **Clear filters** shows everything again.
 
 ## Exports
 

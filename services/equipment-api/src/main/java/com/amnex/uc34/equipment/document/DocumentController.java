@@ -45,7 +45,7 @@ public class DocumentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('OPERATOR','RELIABILITY_ENGINEER','ADMIN')")
+    @PreAuthorize("hasAuthority('P_DOC_UPLOAD')")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Document upload(@RequestParam String entityType, @RequestParam String entityId,
@@ -87,7 +87,7 @@ public class DocumentController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('RELIABILITY_ENGINEER','ADMIN')")
+    @PreAuthorize("hasAuthority('P_DOC_DELETE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void delete(@PathVariable long id, Principal who) {

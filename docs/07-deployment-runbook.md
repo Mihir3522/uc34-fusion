@@ -56,6 +56,9 @@ python3 -m pip install httpx && python3 scripts/load_test.py --url http://localh
 | Roll back the release | `IMAGE_TAG=<previous> docker compose … up -d` |
 | Stop / start | `docker compose … down` / `up -d` (volumes keep the data) |
 | Reset everything (destroys data) | `docker compose … down -v` |
+| Apply sign-in page settings after an upgrade (logo theme, Forgot password, mail server) | `./scripts/keycloak-apply.sh` — needed once on a Keycloak that already has the realm; a fresh install gets them from the realm file |
+| Read the demo mail inbox (password-reset emails) | On the server open `http://127.0.0.1:8025` (in a Codespace: Ports tab → 8025). It is not reachable through the gateway |
+| Use a real mail server | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_STARTTLS=true`, `SMTP_AUTH=true`, `SMTP_USER`, `SMTP_PASSWORD` in `deploy/.env`, run `./scripts/keycloak-apply.sh`, then remove the `mailpit` service |
 | MQTT transport (optional) | `./scripts/mqtt-passwd.sh && MQTT_ENABLED=true docker compose … --profile mqtt up -d` |
 
 ## 4a. Backup, recovery and retention
@@ -83,6 +86,11 @@ BI tools can connect as `uc34_readonly` (password `DB_READONLY_PASSWORD` in `dep
 | Assets show "No data" | Simulator not running or key mismatch | `docker compose logs simulator ingestion-service`; same `DEVICE_BOOTSTRAP_SECRET` for both |
 | Health index frozen / STALE | fusion-engine not consuming | `docker compose logs fusion-engine`; check `/ai/v1/stats` |
 | Comparison page "evaluation still running" | Background evaluation not finished | Wait ~1–2 min after the first start |
+| "Sign-in failed: Failed to fetch" after entering the password | Keycloak advertises `http://` behind an HTTPS proxy | `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` must be `"false"` (the default in this compose file) and `PUBLIC_BASE_URL` must be the `https://` address |
+| A page shows a bare 403 for an administrator | An upstream call failed | Fixed: the API now returns its own status and reason. Check `docker compose logs equipment-api` |
+| `pull access denied for minio/minio` | That image is no longer published on Docker Hub | The compose file uses `cgr.dev/chainguard/minio` |
+| `pip install` times out while building the Python images | TLS handshake from the newest Debian base fails on some networks | The Dockerfiles use `python:3.13-slim-bookworm` |
+| No Forgot Password link on the sign-in page | The realm existed before the upgrade | `./scripts/keycloak-apply.sh` |
 | Keycloak slow to start | First start builds and imports the realm | Wait up to 2 min (health check retries) |
 
 ## 6. Kubernetes (alternative)

@@ -132,7 +132,7 @@ Schema `equipment` (owner `equipment`):
 | `job_run` | History of background job runs |
 | `document` | Metadata of files attached to assets and alerts |
 
-Flyway owns the schema (migrations V1–V5 for equipment, V1–V2 for ingestion). Each service has its own database login, limited to its own schema.
+Flyway owns the schema (migrations V1–V6 for equipment, V1–V2 for ingestion). Each service has its own database login, limited to its own schema.
 
 Migration V5 adds integrity in the database itself: foreign keys to `asset`, value checks (health 0–100, fixed status and severity lists, a resolved alert names its resolver, an approval's decider differs from its requester), one pending approval per model, query indexes, four reporting views, a read-only role `uc34_readonly`, and comments on every table. `database/` holds a standalone installer, a one-file schema reference, sample data and a self-check; see `database/README.md`.
 

@@ -38,13 +38,20 @@ export default function Profile({ me }: { me: Me | null }) {
         <div className="card">
           <h2>Preferences</h2>
           <label>{t('nav.language')}
-            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} style={{ display: 'block', margin: '4px 0', padding: 6, background: 'var(--surface-2)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 6 }}>
+            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="input" style={{ display: 'block', margin: '4px 0', width: 'auto' }}>
               {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
           </label>
           <div className="sub">Saved in this browser.</div>
         </div>
       </div>
+      {(me.customRoles?.length ?? 0) > 0 && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <h2>Your custom roles</h2>
+          {me.customRoles?.map((r) => <span key={r} className="chip">{r.toLowerCase().replaceAll('_', ' ')}</span>)}
+          <div className="sub" style={{ marginTop: 6 }}>These add permissions on top of the roles below.</div>
+        </div>
+      )}
       <h2>Your roles and responsibilities</h2>
       <div className="grid two">
         {(me.roleDetails ?? []).map((r) => (

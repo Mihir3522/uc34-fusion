@@ -29,7 +29,7 @@ psql -v ON_ERROR_STOP=1 -d uc34 -f database/verify.sql        # prints "all chec
 | `../services/*/src/main/resources/db/migration/V*.sql` | The schema itself (Flyway migrations; the single source of truth) |
 | `schema.sql` | The complete schema in one file, for reading. Generated; do not edit |
 | `sample_data.sql` | Illustrative rows for exploring the views. Not measured results |
-| `verify.sql` | Self-check: structure, eight integrity rules that must refuse bad data, one valid lifecycle |
+| `verify.sql` | Self-check: structure, eleven integrity rules that must refuse bad data, one valid lifecycle |
 
 ## Roles
 
@@ -56,7 +56,7 @@ erDiagram
   alert { bigint id PK }
 ```
 
-Schema `equipment` (13 tables): `asset`, `asset_state`, `health_sample`, `alert`, `alert_policy_state`, `threshold_alarm`, `ground_truth_event`, `audit_log`, `notification`, `approval_request`, `app_setting`, `job_run`, `document`.
+Schema `equipment` (15 tables): `asset`, `asset_state`, `health_sample`, `alert`, `alert_policy_state`, `threshold_alarm`, `ground_truth_event`, `audit_log`, `notification`, `approval_request`, `app_setting`, `job_run`, `document`, `custom_role`, `user_custom_role` (V6: administrator-defined roles and who holds them).
 Schema `ingestion` (1 table): `device`.
 
 Every table, and the less obvious columns, carry a `COMMENT`; in `psql` use `\dt+ equipment.*` and `\d+ equipment.alert`.

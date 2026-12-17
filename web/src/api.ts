@@ -3,7 +3,8 @@ import { config } from './config';
 import * as mock from './mock';
 import type {
   AlertView, ApprovalView, AssetView, AuditView, DeviceView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo,
-  ConnectorView, DocumentView, JobsView, NotificationView, RoleInfo, SettingView, UserView,
+  ConnectorView, CustomRoles, DocumentView, JobsView, NotificationView, ReportInfo, ReportQuery, ReportResult, RoleInfo,
+  SettingView, UserView,
 } from './types';
 
 export class ApiError extends Error {
@@ -18,8 +19,45 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body) headers.set('Content-Type', 'application/json');
   const res = await fetch(path, { ...init, headers });
-  if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
+  if (!res.ok) throw new ApiError(res.status, await reason(res));
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+/** The server's own short reason when it gives one ("exports are switched off"), else the status. */
+async function reason(res: Response): Promise<string> {
+  try {
+    const body = (await res.clone().json()) as { message?: string; detail?: string };
+    const text = body.message || body.detail;
+    if (text && text.length < 200 && text !== 'No message available') return text;
+  } catch {
+    /* not JSON */
+  }
+  if (res.status === 403) return 'You do not have permission to do this.';
+  return `${res.status} ${res.statusText}`.trim();
+}
+
+function authHeaders(): Headers {
+  const headers = new Headers();
+  const token = accessToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return headers;
+}
+
+function save(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function reportParams(q: ReportQuery): string {
+  const p = new URLSearchParams();
+  (Object.keys(q) as (keyof ReportQuery)[]).forEach((k) => {
+    if (q[k]) p.set(k, q[k] as string);
+  });
+  return p.toString();
 }
 
 export const api = {
@@ -37,6 +75,28 @@ export const api = {
     config.mock ? mock.setUserEnabled(id, enabled) : call(`/api/v1/admin/users/${encodeURIComponent(id)}/${enabled ? 'enable' : 'disable'}`, { method: 'POST' }),
   resetUserPassword: (id: string): Promise<{ user: UserView; temporaryPassword: string }> =>
     config.mock ? mock.resetUserPassword(id) : call(`/api/v1/admin/users/${encodeURIComponent(id)}/reset-password`, { method: 'POST' }),
+  customRoles: (): Promise<CustomRoles> => (config.mock ? mock.customRoles() : call('/api/v1/admin/custom-roles')),
+  saveCustomRole: (r: { name: string; title: string; description: string; permissions: string[] }, isNew: boolean): Promise<CustomRoles> =>
+    config.mock ? mock.saveCustomRole(r)
+      : call(isNew ? '/api/v1/admin/custom-roles' : `/api/v1/admin/custom-roles/${encodeURIComponent(r.name)}`, { method: isNew ? 'POST' : 'PUT', body: JSON.stringify(r) }),
+  deleteCustomRole: (name: string): Promise<CustomRoles> =>
+    config.mock ? mock.deleteCustomRole(name) : call(`/api/v1/admin/custom-roles/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  assignCustomRoles: (username: string, roles: string[]): Promise<CustomRoles> =>
+    config.mock ? mock.assignCustomRoles(username, roles)
+      : call(`/api/v1/admin/custom-roles/assignments/${encodeURIComponent(username)}`, { method: 'PUT', body: JSON.stringify({ roles }) }),
+  reports: (): Promise<ReportInfo[]> => (config.mock ? mock.reports() : call('/api/v1/reports/catalogue')),
+  runReport: (id: string, q: ReportQuery): Promise<ReportResult> =>
+    config.mock ? mock.runReport(id, q) : call(`/api/v1/reports/run/${encodeURIComponent(id)}?${reportParams(q)}`),
+  /** Downloads the report exactly as filtered on screen. */
+  exportReport: async (id: string, q: ReportQuery): Promise<void> => {
+    if (config.mock) {
+      const r = await mock.runReport(id, q);
+      return save(new Blob([[r.columns, ...r.rows].map((row) => row.join(',')).join('\r\n')], { type: 'text/csv' }), `uc34-${id}.csv`);
+    }
+    const res = await fetch(`/api/v1/reports/run/${encodeURIComponent(id)}/csv?${reportParams(q)}`, { headers: authHeaders() });
+    if (!res.ok) throw new ApiError(res.status, await reason(res));
+    return save(await res.blob(), `uc34-${id}.csv`);
+  },
   assets: (): Promise<AssetView[]> => (config.mock ? mock.assets() : call('/api/v1/assets')),
   asset: (id: string): Promise<AssetView> => (config.mock ? mock.asset(id) : call(`/api/v1/assets/${encodeURIComponent(id)}`)),
   health: (id: string, minutes = 30): Promise<HealthPoint[]> =>

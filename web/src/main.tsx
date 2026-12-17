@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import './theme';
 import App from './App';
 import { ensureSignedIn } from './auth';
 import { config } from './config';

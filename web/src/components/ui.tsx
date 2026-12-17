@@ -29,9 +29,9 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number, deps: unknown[] = [
 }
 
 const STATUS: Record<AssetView['status'], { color: string; icon: string }> = {
-  GOOD: { color: 'var(--good)', icon: '●' },
-  WATCH: { color: 'var(--warning)', icon: '▲' },
-  CRITICAL: { color: 'var(--critical)', icon: '◆' },
+  GOOD: { color: 'var(--good-text)', icon: '●' },
+  WATCH: { color: 'var(--warning-text)', icon: '▲' },
+  CRITICAL: { color: 'var(--critical-text)', icon: '◆' },
   STALE: { color: 'var(--text-muted)', icon: '○' },
   NO_DATA: { color: 'var(--text-muted)', icon: '○' },
 };
@@ -41,13 +41,28 @@ export function StatusPill({ status }: { status: AssetView['status'] }) {
   return <span className="status" style={{ color: s.color }}><span aria-hidden>{s.icon}</span>{t(`status.${status}`)}</span>;
 }
 
+/** Text colour for a health value (readable on either surface). */
 export function hiColor(h: number | null | undefined) {
+  if (h == null) return 'var(--text-muted)';
+  return h >= 80 ? 'var(--good-text)' : h >= 50 ? 'var(--warning-text)' : 'var(--critical-text)';
+}
+
+/** Fill colour for a health bar (the fixed status palette). */
+export function hiFill(h: number | null | undefined) {
   if (h == null) return 'var(--text-muted)';
   return h >= 80 ? 'var(--good)' : h >= 50 ? 'var(--warning)' : 'var(--critical)';
 }
 
+/** True when every word typed in the search box appears somewhere in the given fields. */
+export function matches(query: string, ...fields: (string | number | null | undefined)[]): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = fields.filter((f) => f != null).join(' ').toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
 export function SeverityPill({ severity }: { severity: string }) {
-  const m: Record<string, [string, string]> = { CRITICAL: ['var(--critical)', '◆'], MAJOR: ['var(--serious)', '▲'], MINOR: ['var(--warning)', '●'] };
+  const m: Record<string, [string, string]> = { CRITICAL: ['var(--critical-text)', '◆'], MAJOR: ['var(--serious-text)', '▲'], MINOR: ['var(--warning-text)', '●'] };
   const [c, i] = m[severity] ?? ['var(--text-muted)', '○'];
   return <span className="status" style={{ color: c }}><span aria-hidden>{i}</span>{severity}</span>;
 }

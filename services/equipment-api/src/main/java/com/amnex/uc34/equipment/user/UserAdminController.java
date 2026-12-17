@@ -3,7 +3,6 @@ package com.amnex.uc34.equipment.user;
 import com.amnex.uc34.equipment.audit.AuditService;
 import java.security.Principal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,19 +51,13 @@ public class UserAdminController {
     @GetMapping
     public List<UserView> list() {
         return guard(() -> {
-            Map<String, Set<String>> rolesByUser = new HashMap<>();
-            for (String role : RoleCatalogue.ROLES.keySet()) {
-                for (Map<String, Object> u : kc.usersWithRole(role)) {
-                    rolesByUser.computeIfAbsent(String.valueOf(u.get("id")), k -> new TreeSet<>()).add(role);
-                }
-            }
             List<UserView> out = new ArrayList<>();
             for (Map<String, Object> u : kc.users()) {
                 String username = String.valueOf(u.get("username"));
                 if (username.startsWith("service-account-")) {
                     continue;
                 }
-                out.add(view(u, rolesByUser.getOrDefault(String.valueOf(u.get("id")), Set.of())));
+                out.add(view(u, heldRoles(String.valueOf(u.get("id")))));
             }
             out.sort((a, b) -> a.username().compareTo(b.username()));
             return out;
@@ -86,7 +79,7 @@ public class UserAdminController {
             rep.put("emailVerified", true);
             rep.put("credentials", List.of(Map.of("type", "password", "value", password, "temporary", true)));
             String id = kc.createUser(rep);
-            kc.addRoles(id, req.roles().stream().map(kc::role).toList());
+            kc.addRoles(id, grantable(id, req.roles()));
             audit.record(who.getName(), "user.create", "user", req.username(), Map.of("roles", req.roles()));
             return new IssuedPassword(new UserView(id, req.username(), req.firstName(), req.lastName(), req.email(),
                     true, UserRules.sortedRoles(req.roles())), password);
@@ -105,7 +98,7 @@ public class UserAdminController {
                     .toList());
             Set<String> have = new TreeSet<>();
             current.forEach(r -> have.add(String.valueOf(r.get("name"))));
-            kc.addRoles(id, req.roles().stream().filter(r -> !have.contains(r)).map(kc::role).toList());
+            kc.addRoles(id, grantable(id, req.roles().stream().filter(r -> !have.contains(r)).toList()));
             kc.logoutUser(id);
             audit.record(who.getName(), "user.roles", "user", String.valueOf(u.get("username")),
                     Map.of("from", List.copyOf(have), "to", req.roles()));
@@ -131,7 +124,7 @@ public class UserAdminController {
             kc.resetPassword(id, password, true);
             kc.logoutUser(id);
             audit.record(who.getName(), "user.reset-password", "user", String.valueOf(u.get("username")), Map.of());
-            return new IssuedPassword(view(u, Set.of()), password);
+            return new IssuedPassword(view(u, heldRoles(id)), password);
         });
     }
 
@@ -147,7 +140,7 @@ public class UserAdminController {
                     String.valueOf(u.get("username")), Map.of());
             Map<String, Object> copy = new LinkedHashMap<>(u);
             copy.put("enabled", enabled);
-            return view(copy, Set.of());
+            return view(copy, heldRoles(id));
         });
     }
 
@@ -155,6 +148,31 @@ public class UserAdminController {
         return new UserView(String.valueOf(u.get("id")), String.valueOf(u.get("username")), str(u.get("firstName")),
                 str(u.get("lastName")), str(u.get("email")), Boolean.TRUE.equals(u.get("enabled")),
                 UserRules.sortedRoles(roles));
+    }
+
+    /** The application roles a user holds, read per user (needs only view-users). */
+    private Set<String> heldRoles(String userId) {
+        Set<String> held = new TreeSet<>();
+        for (Map<String, Object> r : kc.rolesOf(userId)) {
+            String name = String.valueOf(r.get("name"));
+            if (RoleCatalogue.ROLES.containsKey(name)) {
+                held.add(name);
+            }
+        }
+        return held;
+    }
+
+    /** Role representations (id and name) for the wanted roles, taken from what the user may be given. */
+    private List<Map<String, Object>> grantable(String userId, List<String> wanted) {
+        if (wanted.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, Object>> found = kc.availableRoles(userId).stream()
+                .filter(r -> wanted.contains(String.valueOf(r.get("name")))).toList();
+        if (found.size() != wanted.size()) {
+            throw new IllegalStateException("identity provider does not offer every requested role");
+        }
+        return found;
     }
 
     private static String str(Object o) {

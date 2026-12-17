@@ -58,8 +58,19 @@ services:
       DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD}
       KC_ADMIN_SVC_SECRET: ${KC_ADMIN_SVC_SECRET}
+      # Mail server for "Forgot password?" links. Default: the bundled Mailpit inbox (demo only).
+      # For real mail set SMTP_* in deploy/.env to your organisation's server.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@uc34.local}
+      SMTP_SSL: ${SMTP_SSL:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
       - ./keycloak/uc34-realm.json:/opt/keycloak/data/import/uc34-realm.json:ro
+      - ./keycloak/themes/uc34:/opt/keycloak/themes/uc34:ro
     depends_on:
       postgres: { condition: service_healthy }
     healthcheck:
@@ -198,6 +209,19 @@ services:
     environment:
       OIDC_AUTHORITY: ${PUBLIC_BASE_URL}/auth/realms/uc34
       OIDC_CLIENT_ID: uc34-web
+
+  # Demo mail inbox: catches the password-reset emails Keycloak sends, so "Forgot password?" works
+  # without a real mail server. Its inbox is published on this machine only (127.0.0.1:8025), never
+  # through the gateway. With a real SMTP server configured this service can be removed.
+  mailpit:
+    <<: *restart
+    image: axllent/mailpit:latest
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8025:8025"
 
   apisix:
     <<: *restart

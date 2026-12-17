@@ -18,7 +18,7 @@ fi
 E=services/equipment-api/src/main/resources/db/migration
 I=services/ingestion-service/src/main/resources/db/migration
 for f in "$I"/V1__*.sql "$I"/V2__*.sql; do "${P[@]}" -d "$DB" -c "set role ingestion" -f "$f"; done
-for f in "$E"/V1__*.sql "$E"/V2__*.sql "$E"/V3__*.sql "$E"/V4__*.sql "$E"/V5__*.sql; do "${P[@]}" -d "$DB" -c "set role equipment" -f "$f"; done
+for f in "$E"/V1__*.sql "$E"/V2__*.sql "$E"/V3__*.sql "$E"/V4__*.sql "$E"/V5__*.sql "$E"/V6__*.sql; do "${P[@]}" -d "$DB" -c "set role equipment" -f "$f"; done
 if [[ "$SAMPLE" == "--sample-data" ]]; then "${P[@]}" -d "$DB" -c "set role equipment" -f database/sample_data.sql; fi
 "${P[@]}" -d "$DB" -Atc "select 'tables: '||count(*) from information_schema.tables where table_schema in ('equipment','ingestion') and table_type='BASE TABLE'" \
   -c "select 'views: '||count(*) from information_schema.views where table_schema='equipment'" \

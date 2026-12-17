@@ -17,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ProfileController {
     private final AuditService audit;
+    private final CustomRoleService customRoles;
 
-    public ProfileController(AuditService audit) {
+    public ProfileController(AuditService audit, CustomRoleService customRoles) {
         this.audit = audit;
+        this.customRoles = customRoles;
     }
 
     /** Who am I: identity from the token, roles, and what those roles are responsible for. */
@@ -33,6 +35,9 @@ public class ProfileController {
         m.put("email", claim(jwt, "email"));
         m.put("roles", roles);
         m.put("roleDetails", roles.stream().map(RoleCatalogue.ROLES::get).toList());
+        m.put("customRoles", roles.isEmpty() ? List.of() : customRoles.rolesOf(name(jwt)));
+        m.put("permissions", roles.isEmpty() ? List.of()
+                : List.copyOf(Permissions.effective(roles, customRoles.permissionsOf(name(jwt)))));
         m.put("sessionExpiresAt", jwt.getExpiresAt() == null ? null : jwt.getExpiresAt().toString());
         return m;
     }

@@ -5,8 +5,8 @@ import { DriverBar, SeverityPill, ago } from '../components/ui';
 import type { AlertView } from '../types';
 
 export default function AlertCard({ a, roles, onChange }: { a: AlertView; roles: string[]; onChange: () => void }) {
-  const canAck = a.status === 'OPEN' && roles.some((r) => ['OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN'].includes(r));
-  const canResolve = a.status !== 'RESOLVED' && roles.some((r) => ['RELIABILITY_ENGINEER', 'ADMIN'].includes(r));
+  const canAck = a.status === 'OPEN' && roles.includes('P_ALERT_ACK');
+  const canResolve = a.status !== 'RESOLVED' && roles.includes('P_ALERT_RESOLVE');
   const act = async (fn: (id: number, note?: string) => Promise<unknown>, ask: string) => {
     const note = window.prompt(ask) ?? undefined;
     await fn(a.id, note);
