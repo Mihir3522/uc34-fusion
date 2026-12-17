@@ -8,7 +8,7 @@ apisix:
   enable_server_tokens: false
 nginx_config:
   http:
-    client_max_body_size: 2m
+    client_max_body_size: 12m   # document uploads up to 10 MB
 plugin_attr:
   prometheus:
     export_addr:

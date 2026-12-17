@@ -1,0 +1,70 @@
+{
+ "testHours": 24.0,
+ "assets": 20,
+ "graceSeconds": 120.0,
+ "methods": {
+  "fusion": {
+   "precision": 0.8647,
+   "recall": 1.0,
+   "f1": 0.9274,
+   "alarms": 133,
+   "falseAlarms": 18,
+   "events": 117,
+   "detectedEvents": 117,
+   "falseAlarmsPerAssetPerDay": 0.9,
+   "meanDetectionDelayS": 108.2
+  },
+  "threshold": {
+   "precision": 0.2254,
+   "recall": 0.6239,
+   "f1": 0.3311,
+   "alarms": 11270,
+   "falseAlarms": 8730,
+   "events": 117,
+   "detectedEvents": 73,
+   "falseAlarmsPerAssetPerDay": 436.545,
+   "meanDetectionDelayS": 227.6
+  },
+  "threshold_tuned": {
+   "precision": 1.0,
+   "recall": 0.2222,
+   "f1": 0.3636,
+   "alarms": 32,
+   "falseAlarms": 0,
+   "events": 117,
+   "detectedEvents": 26,
+   "falseAlarmsPerAssetPerDay": 0.0,
+   "meanDetectionDelayS": 390.2
+  }
+ },
+ "falseAlarmReductionPct": 99.8,
+ "falseAlarmReductionVsTunedPct": null,
+ "recallByFaultType": {
+  "motor_overload": {
+   "fusion": "44/44",
+   "threshold": "22/44",
+   "threshold_tuned": "8/44"
+  },
+  "cavitation": {
+   "fusion": "38/38",
+   "threshold": "16/38",
+   "threshold_tuned": "0/38"
+  },
+  "bearing_wear": {
+   "fusion": "35/35",
+   "threshold": "35/35",
+   "threshold_tuned": "18/35"
+  }
+ },
+ "modeAccuracy": 0.9927,
+ "windowLevel": {
+  "precision": 0.8774,
+  "recall": 0.7965,
+  "f1": 0.835
+ },
+ "healthIndexMinDuringFaults": {
+  "median": 2.6
+ },
+ "evaluationSeconds": 4.4,
+ "note": "Confirmation set: seed 3, hours 28-52; never used for tuning"
+}

@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { api } from '../api';
 import { DriverBar, SENSOR_UNIT, StatusPill, fmt, hiColor, usePoll } from '../components/ui';
 import AlertCard from './AlertCard';
+import Documents from './Documents';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -65,6 +66,7 @@ export default function AssetDetail({ roles }: { roles: string[] }) {
           </table>
         </div>
       </div>
+      <Documents entityType="asset" entityId={id} roles={roles} />
       <h2>Alerts for this asset</h2>
       {alerts.data?.map((al) => <AlertCard key={al.id} a={al} roles={roles} onChange={alerts.reload} />)}
       {alerts.data && !alerts.data.length && <div className="card empty">No alerts for {id}.</div>}

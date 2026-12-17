@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { t } from '../i18n';
 import { DriverBar, SeverityPill, ago } from '../components/ui';
 import type { AlertView } from '../types';
 
@@ -33,8 +34,8 @@ export default function AlertCard({ a, roles, onChange }: { a: AlertView; roles:
         </div>
       </div>
       <div className="actions">
-        <button className="btn primary" disabled={!canAck} onClick={() => act(api.acknowledge, 'Acknowledge note (optional)')}>Acknowledge</button>
-        <button className="btn" disabled={!canResolve} onClick={() => act(api.resolve, 'Resolution note')}>Resolve</button>
+        <button className="btn primary" disabled={!canAck} onClick={() => act(api.acknowledge, 'Acknowledge note (optional)')}>{t('btn.ack')}</button>
+        <button className="btn" disabled={!canResolve} onClick={() => act(api.resolve, 'Resolution note')}>{t('btn.resolve')}</button>
       </div>
     </div>
   );

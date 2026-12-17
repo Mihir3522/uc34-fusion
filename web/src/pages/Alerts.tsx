@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
+import { t } from '../i18n';
 import { usePoll } from '../components/ui';
 import AlertCard from './AlertCard';
 
@@ -12,11 +13,14 @@ export default function Alerts({ roles }: { roles: string[] }) {
     <>
       <div className="page-head">
         <div>
-          <h1>Explained alerts</h1>
-          <div className="sub">One alert per fault episode · drivers come from the fusion model itself</div>
+          <h1>{t('alerts.title')}</h1>
+          <div className="sub">{t('alerts.sub')}</div>
         </div>
-        <div className="seg" role="group" aria-label="Filter by status">
-          {FILTERS.map(([v, l]) => <button key={v} className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>{l}</button>)}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="seg" role="group" aria-label="Filter by status">
+            {FILTERS.map(([v, l]) => <button key={v} className={status === v ? 'on' : ''} onClick={() => setStatus(v)}>{l}</button>)}
+          </div>
+          <button className="btn" onClick={() => api.download('alerts')}>{t('btn.export')}</button>
         </div>
       </div>
       {error && <div className="error">{error}</div>}

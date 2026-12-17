@@ -85,7 +85,7 @@ sequenceDiagram
 |---|---|---|---|
 | ADR-01 | Kafka as the backbone; topics keyed by `assetId` | Direct HTTP between services | Ordering per asset, replay for evaluation, independent scaling |
 | ADR-02 | Event-time sliding windows (10 s length, 1 s step) with a 2 s watermark | Processing-time windows | No leakage and robust to network jitter (FR-002) |
-| ADR-03 | Per-asset × per-mode Gaussian model (shrinkage covariance, Mahalanobis distance) | Isolation Forest, LSTM autoencoder | Exact additive per-feature contributions (FR-005); trains in seconds; small enough for edge devices. IForest/ECOD are benchmarked in the evaluation report. |
+| ADR-03 | Per-asset × per-mode Gaussian model (shrinkage covariance, Mahalanobis distance) | Isolation Forest, LSTM autoencoder | Exact additive per-feature contributions (FR-005); trains in seconds; small enough for edge devices. PyOD's Isolation Forest and ECOD were benchmarked on the same hold-out data and scored lower (06 §2.2). |
 | ADR-04 | Mode classifier = Random Forest on load-independent features | Rules | ≥ 90 % accuracy; learns asset-specific operating points |
 | ADR-05 | Alert policy (persistence, grouping, suppression) in Java | In Python | Business rules and lifecycle sit with the persisted alert state and audit. The Python harness mirrors the policy for offline KPIs. |
 | ADR-06 | APISIX in standalone (YAML) mode; JWTs validated **in every service** | Kong; token check only at the gateway | No etcd needed; routing, rate limits and headers at the edge. Validating in each service (zero-trust) keeps them secure even when reached inside the network. APISIX `openid-connect` can be added at the edge later. |

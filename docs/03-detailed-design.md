@@ -36,6 +36,8 @@ uc34-fusion/
 | > 5,000 readings / s / device (Valkey counter) | 429 |
 | Accepted | 202 `{accepted, rejected}` → Kafka `telemetry.raw` (key = assetId) |
 
+`POST /ingest/v1/connectors/generic` — inbound connector for systems that send one record per timestamp with many signals (`{assetId, records:[{timestamp: ISO-8601, signals:{speed: 42, gps_lat: 23.01}}]}`); same device authentication and validation.
+
 `POST /ingest/v1/labels` (simulator only) → Kafka `telemetry.labels`. These are ground truth for DOM-06 and are never read by the scoring path.
 
 **MQTT** (optional profile): devices publish to `devices/<deviceId>/telemetry`. Mosquitto authenticates each device, and its ACL allows `pattern write devices/%u/telemetry`. The ingestion service subscribes with its own account and applies the same validation.
@@ -50,6 +52,7 @@ Admin (`ADMIN` role): `GET/POST /ingest/v1/admin/devices`, `POST …/{id}/rotate
 | `fusion.windows` | assetId | fusion-engine → equipment-api | `{assetId, windowEnd, mode, modeConfidence, modeStable, thermallySettled, scoreRatio, anomalous, healthIndex, contributions{sensor:share}, sensors{…}, modelVersion, processedAt}` |
 | `baseline.alarms` | assetId | fusion-engine → equipment-api | `{assetId, sensor, ts, value, limit, direction}` |
 | `telemetry.labels` | assetId | ingestion → equipment-api | `{assetId, faultType, start, end, severity}` |
+| `integration.alert-events` | assetId | equipment-api → other products | Outbound connector, schema `uc34.alert-event.v1`: `{event: alert.opened / alert.acknowledged / alert.resolved, occurredAt, alertId, assetId, status, severity, mode, primaryDriver, hypothesis, explanation, lowestHealth}` |
 
 All topics have 6 partitions. Keying by asset keeps each asset's events in order and on one consumer.
 
@@ -64,11 +67,48 @@ All topics have 6 partitions. Keying by asset keeps each asset's events in order
 | POST `/alerts/{id}/resolve` | RELIABILITY_ENGINEER, ADMIN | → RESOLVED (audited) |
 | GET `/comparison/summary?hours=` | any | DOM-06 live comparison |
 | GET `/audit` | ADMIN | Audit trail |
-| GET `/me` | authenticated | Username + roles (for the UI only; the server enforces roles) |
+| GET `/me` | authenticated | Profile: username, name, email, roles, each role's responsibilities and permissions, session expiry |
+| GET `/roles` | authenticated | Role matrix (roles, responsibilities, permissions) |
+| POST `/me/session/login` · `/me/session/logout` | authenticated | Writes sign-in and sign-out entries to the audit trail |
+| GET `/admin/users` · POST `/admin/users` | ADMIN | User management: list users with roles; create a user with roles (temporary password returned once) |
+| PUT `/admin/users/{id}/roles` · POST `/admin/users/{id}/enable` · `/disable` · `/reset-password` | ADMIN | Change roles, enable or disable, reset password. The affected user's sessions are ended. An administrator cannot disable themselves or remove their own Administrator role |
+| GET `/notifications` | any | Notification Service: one in-app notification per opened alert; also posted to `NOTIFY_WEBHOOK_URL` when set |
+| GET `/reports/alerts.csv?hours=` · `/reports/comparison.csv?hours=` | any | Reporting & Export (CSV, formula-injection safe; each export audited) |
+| GET `/reports/audit.csv` | ADMIN | Audit trail export |
+| GET `/admin/settings` · PUT `/admin/settings/{key}` | ADMIN | Configuration & Feature Flags: alert policy, retention days and three feature flags; validated, audited, applied within 30 s on every replica |
+| GET `/admin/jobs` · POST `/admin/jobs/{name}/run` | ADMIN | Scheduler & Background Jobs: `retention-purge` (daily 02:00) and `daily-summary` (daily 08:00); run history; single-run guard by PostgreSQL advisory lock |
+| GET `/admin/connectors` | ADMIN | Product & External Connectors: the connectors offered and whether each is on |
+| GET `/documents?entityType=&entityId=` · POST `/documents` (multipart) · GET `/documents/{id}/content` · DELETE `/documents/{id}` | any · OPERATOR+ · any · ENGINEER+ | File & Document Management: pdf/png/jpg/txt/csv up to 10 MB attached to an asset or alert; bytes in MinIO bucket `documents`, metadata in PostgreSQL |
+| GET `/approvals` | any | Workflow & Approval: activation requests |
+| POST `/approvals` | RELIABILITY_ENGINEER, ADMIN | Request activation of a model version (maker) |
+| POST `/approvals/{id}/approve` · `/reject` | RELIABILITY_ENGINEER, ADMIN | Decide (checker). The requester cannot decide their own request (409). Approve activates the model in the fusion engine with the approver's token |
 
 ### 2.4 fusion-engine (`/ai/v1`, Keycloak JWT)
 
 `GET /stats`, `GET /assets/{id}/latest`, `GET /models`, `GET /models/active`, `POST /models/train` (RELIABILITY_ENGINEER/ADMIN; async job), `GET /models/jobs/{id}`, `POST /models/{v}/activate`, `GET /models/{v}/export` (edge JSON), `GET /evaluation/latest`, `POST /score`. Ops endpoints (not routed by the gateway): `/healthz`, `/metrics`.
+
+**Maker-checker in the engine.** A trained model is never activated automatically, and `POST /models/{v}/activate` returns 409 when the caller is the person who trained that version. The bootstrap model is the only exception.
+
+### 2.4a Sign-in to sign-out
+
+1. The user opens the dashboard. With no valid session, the browser is redirected to the Keycloak sign-in page (authorization code flow with PKCE).
+2. The user enters username and password. A user with a temporary password must set a new one (at least 10 characters, not the username). Five failed attempts trigger Keycloak's brute-force lock.
+3. Keycloak redirects back with a code; the dashboard exchanges it for tokens kept in session storage. The access token lives 15 minutes and is renewed silently.
+4. The dashboard calls `GET /me` for the profile and roles, records one `session.sign-in` audit entry, and shows only the menu items the roles allow. Every API call is checked again on the server.
+5. The session ends after 30 minutes idle or 10 hours in total (Keycloak SSO session limits).
+6. Sign out records `session.sign-out`, ends the Keycloak session (single sign-out) and returns to the sign-in page.
+
+Users and passwords are stored only in Keycloak. equipment-api manages users through the Keycloak Admin API with its own service account `uc34-admin-svc`, which holds only `manage-users`, `view-users` and `query-users`. Keycloak also keeps its own login event history (30 days).
+
+### 2.5 Dashboard additions
+
+- **My profile** page (account, session, roles and responsibilities, language, link to change password, sign out) and **Users and roles** page (ADMIN).
+
+- **Notifications** page; **Administration** page (ADMIN): editable settings and feature flags, background jobs with *Run now*, connectors, audit trail, devices (rotate key, disable).
+- **Help** page: task-based guidance filtered by the user's roles. **Documents** card on the asset page.
+- **Models** page: *Request activation* and an approvals table with Approve / Reject.
+- **Export CSV** buttons on Alerts, Threshold vs fusion and Administration.
+- **Localization:** English, Hindi and Gujarati for navigation, headings, status and actions (`web/src/i18n.ts`). The choice is stored per browser. Alert explanations from the server remain in English.
 
 ## 3. Data model (PostgreSQL 18)
 
@@ -86,8 +126,15 @@ Schema `equipment` (owner `equipment`):
 | `threshold_alarm` | Baseline rising-edge alarms |
 | `ground_truth_event` | Injected fault intervals (evaluation only) |
 | `audit_log` | Who did what, when |
+| `notification` | One row per opened alert, with webhook status |
+| `approval_request` | Maker-checker requests: type, subject, status, requester, decider |
+| `app_setting` | Runtime settings and feature flags that override deployment defaults |
+| `job_run` | History of background job runs |
+| `document` | Metadata of files attached to assets and alerts |
 
-Flyway owns the schema (`V1__…`, `V2__seed_assets.sql`). Each service has its own database login, limited to its own schema.
+Flyway owns the schema (migrations V1–V5 for equipment, V1–V2 for ingestion). Each service has its own database login, limited to its own schema.
+
+Migration V5 adds integrity in the database itself: foreign keys to `asset`, value checks (health 0–100, fixed status and severity lists, a resolved alert names its resolver, an approval's decider differs from its requester), one pending approval per model, query indexes, four reporting views, a read-only role `uc34_readonly`, and comments on every table. `database/` holds a standalone installer, a one-file schema reference, sample data and a self-check; see `database/README.md`.
 
 ## 4. Algorithms
 
@@ -142,7 +189,9 @@ Random Forest (60 trees, depth 10) on `[speed, log1p(current), pressure, log(vib
 | Warm-up split + noise floor | 2.0 | 0.82 | 2.4 | 71 s |
 | **Warm-up split + noise floor (chosen)** | **3.0** | **0.91** | **1.05** | **97 s** |
 
-Benchmarked alternatives (ADR-03): an Isolation Forest or ECOD (PyOD) gives a score but no exact per-sensor decomposition. They remain available for offline benchmarking.
+Benchmarked alternatives (ADR-03): PyOD's Isolation Forest and ECOD, run by `scripts/benchmark_pyod.py` on the same data, features and alert policy. They reached F1 0.30 and 0.62 against 0.91, and give no exact per-sensor decomposition (results in 06 §2.2).
+
+**Tuning caveat.** The margin and the warm-up design were chosen by looking at the 24 h hold-out set (seed 2), so that figure is optimistic. A confirmation set (seed 3, hours 28–52) that was never used for tuning gives F1 0.93 and 0.9 false alarms per asset per day.
 
 ### 4.4 Health index (DOM-05) — `models.py::health_from_ratio`
 

@@ -14,6 +14,8 @@
 | Network exposure | Only the gateway (9080) and Grafana (3000) are published. DB, Kafka, Valkey, MinIO, Keycloak admin and actuator endpoints stay on the private network. The gateway routes only `/auth`, `/ingest/v1`, `/api`, `/ai/v1` and the UI. | `docker-compose.yml`, `apisix.yaml` |
 | Abuse protection | Gateway rate limits per IP; per-device ingestion rate limit (Valkey); 2 MB body cap; Keycloak brute-force protection | `apisix.yaml`, `RateLimiter.java`, realm |
 | Browser hardening | CSP `default-src 'self'`, X-Frame-Options DENY, nosniff, no-referrer; tokens in sessionStorage only | `web/nginx.conf` |
+| User management | Administrators create users and assign roles from the dashboard; changes go through a least-privilege Keycloak service account, end the affected user's sessions, and are audited. Temporary passwords are random, shown once and must be changed at first sign-in. Self-lockout is refused. | `user/` package, realm client `uc34-admin-svc` |
+| Session | 15 min access token with silent renewal; 30 min idle and 10 h maximum session; sign-in and sign-out in the audit trail; Keycloak login events kept 30 days | realm, `ProfileController` |
 | Audit | Alert acknowledge/resolve and alert creation are written to `equipment.audit_log` in the same transaction. Device admin and model actions are logged to the `AUDIT` logger. | `AuditService.java` |
 | Input validation | Sensor allow-list, finite values, clock-skew window, batch size cap, bean validation on admin DTOs, parameterised JPA queries only | `TelemetryValidator.java` |
 | Data privacy | No live client data. Synthetic fleet only. Ground-truth labels are isolated from the scoring path. | rule 5 |

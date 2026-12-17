@@ -13,6 +13,9 @@ import com.amnex.uc34.equipment.asset.HealthSampleRepository;
 import com.amnex.uc34.equipment.audit.AuditService;
 import com.amnex.uc34.equipment.common.Json;
 import com.amnex.uc34.equipment.config.AlertProperties;
+import com.amnex.uc34.equipment.connector.IntegrationPublisher;
+import com.amnex.uc34.equipment.notify.NotificationService;
+import com.amnex.uc34.equipment.settings.RuntimeSettings;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
@@ -32,24 +35,29 @@ public class WindowProcessor {
     private final AlertPolicyStateRepository policyStates;
     private final AlertRepository alerts;
     private final AuditService audit;
+    private final NotificationService notifications;
+    private final IntegrationPublisher integration;
+    private final RuntimeSettings settings;
     private final Json json;
-    private final AlertPolicy policy;
     private final AlertProperties props;
     private final MeterRegistry meters;
     private final Timer latency;
 
     public WindowProcessor(AssetStateRepository states, HealthSampleRepository samples,
                            AlertPolicyStateRepository policyStates, AlertRepository alerts, AuditService audit,
-                           Json json, AlertProperties props, MeterRegistry meters) {
+                           NotificationService notifications, IntegrationPublisher integration,
+                           RuntimeSettings settings, Json json, AlertProperties props, MeterRegistry meters) {
         this.states = states;
         this.samples = samples;
         this.policyStates = policyStates;
         this.alerts = alerts;
         this.audit = audit;
+        this.notifications = notifications;
+        this.integration = integration;
+        this.settings = settings;
         this.json = json;
         this.props = props;
         this.meters = meters;
-        this.policy = new AlertPolicy(props.k(), props.n(), props.clearWindows(), props.cooldownSeconds() * 1000);
         this.latency = Timer.builder("uc34.alert.latency").description("window end -> alert persisted")
                 .publishPercentiles(0.5, 0.95).register(meters);
     }
@@ -70,6 +78,9 @@ public class WindowProcessor {
         }
 
         AlertPolicy.Memory m = ps.toMemory();
+        // Policy parameters are runtime settings (Configuration module): a change applies to the next window.
+        AlertPolicy policy = new AlertPolicy(settings.getInt("alert.k"), settings.getInt("alert.n"),
+                settings.getInt("alert.clearWindows"), settings.getInt("alert.cooldownSeconds") * 1000L);
         AlertPolicy.Decision d = policy.step(m, w.windowEnd(), w.anomalous());
         ps.fromMemory(m);
         switch (d) {
@@ -84,6 +95,8 @@ public class WindowProcessor {
                 meters.counter("uc34.alerts.created").increment();
                 audit.record("system", "alert.create", "alert", String.valueOf(a.getId()),
                         Map.of("assetId", w.assetId(), "explanation", a.getExplanation()));
+                notifications.alertOpened(a);
+                integration.publish("alert.opened", a);
             }
             case REOPEN -> withAlert(ps, a -> {
                 a.reopen(t);

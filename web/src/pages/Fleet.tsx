@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { t } from '../i18n';
 import { StatusPill, fmt, hiColor, usePoll } from '../components/ui';
 
 export default function Fleet() {
@@ -15,16 +16,16 @@ export default function Fleet() {
     <>
       <div className="page-head">
         <div>
-          <h1>Fleet health</h1>
-          <div className="sub">Live fused health index per asset · updates every 2 s</div>
+          <h1>{t('nav.fleet')}</h1>
+          <div className="sub">{t('fleet.sub')}</div>
         </div>
         {error && <span className="error">Connection problem: {error}</span>}
       </div>
       <div className="grid kpis">
-        <div className="card kpi"><div className="label">Assets with health index</div><div className="value">{withHi.length}<span className="sub"> / {assets.length}</span></div></div>
-        <div className="card kpi"><div className="label">Fleet average health</div><div className="value" style={{ color: hiColor(avg) }}>{fmt(avg, 0)}</div></div>
-        <div className="card kpi"><div className="label">Critical · Watch</div><div className="value"><span style={{ color: 'var(--critical)' }}>{critical}</span> · <span style={{ color: 'var(--warning)' }}>{watch}</span></div></div>
-        <div className="card kpi"><div className="label">Open explained alerts</div><div className="value">{alerts}</div><div className="hint">one per fault episode</div></div>
+        <div className="card kpi"><div className="label">{t('kpi.assets')}</div><div className="value">{withHi.length}<span className="sub"> / {assets.length}</span></div></div>
+        <div className="card kpi"><div className="label">{t('kpi.avg')}</div><div className="value" style={{ color: hiColor(avg) }}>{fmt(avg, 0)}</div></div>
+        <div className="card kpi"><div className="label">{t('kpi.critwatch')}</div><div className="value"><span style={{ color: 'var(--critical)' }}>{critical}</span> · <span style={{ color: 'var(--warning)' }}>{watch}</span></div></div>
+        <div className="card kpi"><div className="label">{t('kpi.open')}</div><div className="value">{alerts}</div><div className="hint">one per fault episode</div></div>
       </div>
       <div className="grid fleet">
         {assets.map((a) => (

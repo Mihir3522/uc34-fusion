@@ -1,7 +1,10 @@
 import { accessToken } from './auth';
 import { config } from './config';
 import * as mock from './mock';
-import type { AlertView, AssetView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo } from './types';
+import type {
+  AlertView, ApprovalView, AssetView, AuditView, DeviceView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo,
+  ConnectorView, DocumentView, JobsView, NotificationView, RoleInfo, SettingView, UserView,
+} from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -21,6 +24,19 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   me: (): Promise<Me> => (config.mock ? mock.me() : call('/api/v1/me')),
+  roleMatrix: (): Promise<RoleInfo[]> => (config.mock ? mock.roleMatrix() : call('/api/v1/roles')),
+  /** Writes a sign-in or sign-out entry to the audit trail. */
+  sessionEvent: (event: 'login' | 'logout'): Promise<unknown> =>
+    config.mock ? Promise.resolve({}) : call(`/api/v1/me/session/${event}`, { method: 'POST' }),
+  users: (): Promise<UserView[]> => (config.mock ? mock.users() : call('/api/v1/admin/users')),
+  createUser: (u: { username: string; firstName: string; lastName: string; email: string; roles: string[] }): Promise<{ user: UserView; temporaryPassword: string }> =>
+    config.mock ? mock.createUser(u) : call('/api/v1/admin/users', { method: 'POST', body: JSON.stringify(u) }),
+  setUserRoles: (id: string, roles: string[]): Promise<UserView> =>
+    config.mock ? mock.setUserRoles(id, roles) : call(`/api/v1/admin/users/${encodeURIComponent(id)}/roles`, { method: 'PUT', body: JSON.stringify({ roles }) }),
+  setUserEnabled: (id: string, enabled: boolean): Promise<UserView> =>
+    config.mock ? mock.setUserEnabled(id, enabled) : call(`/api/v1/admin/users/${encodeURIComponent(id)}/${enabled ? 'enable' : 'disable'}`, { method: 'POST' }),
+  resetUserPassword: (id: string): Promise<{ user: UserView; temporaryPassword: string }> =>
+    config.mock ? mock.resetUserPassword(id) : call(`/api/v1/admin/users/${encodeURIComponent(id)}/reset-password`, { method: 'POST' }),
   assets: (): Promise<AssetView[]> => (config.mock ? mock.assets() : call('/api/v1/assets')),
   asset: (id: string): Promise<AssetView> => (config.mock ? mock.asset(id) : call(`/api/v1/assets/${encodeURIComponent(id)}`)),
   health: (id: string, minutes = 30): Promise<HealthPoint[]> =>
@@ -42,6 +58,70 @@ export const api = {
   models: (): Promise<ModelInfo[]> => (config.mock ? mock.models() : call('/ai/v1/models')),
   train: (): Promise<{ jobId: string; status: string }> =>
     config.mock ? Promise.resolve({ jobId: 'mock', status: 'QUEUED' }) : call('/ai/v1/models/train', { method: 'POST', body: JSON.stringify({}) }),
-  activate: (v: string): Promise<unknown> =>
-    config.mock ? Promise.resolve({}) : call(`/ai/v1/models/${encodeURIComponent(v)}/activate`, { method: 'POST' }),
+  notifications: (): Promise<NotificationView[]> => (config.mock ? mock.notifications() : call('/api/v1/notifications')),
+  approvals: (): Promise<ApprovalView[]> => (config.mock ? mock.approvals() : call('/api/v1/approvals')),
+  requestActivation: (version: string, note?: string): Promise<ApprovalView> =>
+    config.mock ? mock.requestActivation(version) : call('/api/v1/approvals', { method: 'POST', body: JSON.stringify({ subject: version, note }) }),
+  decide: (id: number, decision: 'approve' | 'reject'): Promise<ApprovalView> =>
+    config.mock ? mock.decide(id, decision) : call(`/api/v1/approvals/${id}/${decision}`, { method: 'POST' }),
+  devices: (): Promise<DeviceView[]> => (config.mock ? mock.devices() : call('/ingest/v1/admin/devices')),
+  rotateDevice: (id: string): Promise<{ deviceId: string; apiKey: string }> =>
+    config.mock ? Promise.resolve({ deviceId: id, apiKey: 'sample-key-shown-once' }) : call(`/ingest/v1/admin/devices/${encodeURIComponent(id)}/rotate`, { method: 'POST' }),
+  disableDevice: (id: string): Promise<unknown> =>
+    config.mock ? mock.disableDevice(id) : call(`/ingest/v1/admin/devices/${encodeURIComponent(id)}/disable`, { method: 'POST' }),
+  audit: (): Promise<AuditView[]> => (config.mock ? mock.audit() : call('/api/v1/audit?limit=100')),
+  settings: (): Promise<SettingView[]> => (config.mock ? mock.settings() : call('/api/v1/admin/settings')),
+  updateSetting: (key: string, value: string): Promise<SettingView> =>
+    config.mock ? mock.updateSetting(key, value) : call(`/api/v1/admin/settings/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ value }) }),
+  jobs: (): Promise<JobsView> => (config.mock ? mock.jobs() : call('/api/v1/admin/jobs')),
+  runJob: (name: string): Promise<unknown> =>
+    config.mock ? mock.runJob(name) : call(`/api/v1/admin/jobs/${encodeURIComponent(name)}/run`, { method: 'POST' }),
+  connectors: (): Promise<ConnectorView[]> => (config.mock ? mock.connectors() : call('/api/v1/admin/connectors')),
+  documents: (entityType: string, entityId: string): Promise<DocumentView[]> =>
+    config.mock ? mock.documents(entityId) : call(`/api/v1/documents?entityType=${entityType}&entityId=${encodeURIComponent(entityId)}`),
+  uploadDocument: async (entityType: string, entityId: string, file: File): Promise<DocumentView> => {
+    if (config.mock) return mock.uploadDocument(entityId, file.name, file.size);
+    const body = new FormData();
+    body.append('file', file);
+    const headers = new Headers();
+    const token = accessToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const res = await fetch(`/api/v1/documents?entityType=${entityType}&entityId=${encodeURIComponent(entityId)}`, { method: 'POST', body, headers });
+    if (!res.ok) throw new ApiError(res.status, res.status === 400 ? 'Allowed: pdf, png, jpg, txt, csv up to 10 MB' : `${res.status} ${res.statusText}`);
+    return (await res.json()) as DocumentView;
+  },
+  openDocument: async (d: DocumentView): Promise<void> => {
+    if (config.mock) return;
+    const headers = new Headers();
+    const token = accessToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const res = await fetch(`/api/v1/documents/${d.id}/content`, { headers });
+    if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = d.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  /** Reporting & Export: fetches a CSV with the bearer token and hands it to the browser as a download. */
+  download: async (report: 'alerts' | 'comparison' | 'audit', hours = 24): Promise<void> => {
+    let blob: Blob;
+    if (config.mock) {
+      blob = new Blob(['sample,export\r\n'], { type: 'text/csv' });
+    } else {
+      const headers = new Headers();
+      const token = accessToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const res = await fetch(`/api/v1/reports/${report}.csv?hours=${hours}`, { headers });
+      if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`);
+      blob = await res.blob();
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `uc34-${report}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };

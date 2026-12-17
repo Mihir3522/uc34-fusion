@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 import type { AssetView, Sensor } from '../types';
 
 export const SENSORS: Sensor[] = ['vibration', 'temperature', 'current', 'pressure'];
@@ -27,17 +28,17 @@ export function usePoll<T>(fn: () => Promise<T>, ms: number, deps: unknown[] = [
   return { data, error, reload: () => fnRef.current().then(setData) };
 }
 
-const STATUS: Record<AssetView['status'], { color: string; icon: string; label: string }> = {
-  GOOD: { color: 'var(--good)', icon: '●', label: 'Good' },
-  WATCH: { color: 'var(--warning)', icon: '▲', label: 'Watch' },
-  CRITICAL: { color: 'var(--critical)', icon: '◆', label: 'Critical' },
-  STALE: { color: 'var(--text-muted)', icon: '○', label: 'Stale' },
-  NO_DATA: { color: 'var(--text-muted)', icon: '○', label: 'No data' },
+const STATUS: Record<AssetView['status'], { color: string; icon: string }> = {
+  GOOD: { color: 'var(--good)', icon: '●' },
+  WATCH: { color: 'var(--warning)', icon: '▲' },
+  CRITICAL: { color: 'var(--critical)', icon: '◆' },
+  STALE: { color: 'var(--text-muted)', icon: '○' },
+  NO_DATA: { color: 'var(--text-muted)', icon: '○' },
 };
 
 export function StatusPill({ status }: { status: AssetView['status'] }) {
   const s = STATUS[status];
-  return <span className="status" style={{ color: s.color }}><span aria-hidden>{s.icon}</span>{s.label}</span>;
+  return <span className="status" style={{ color: s.color }}><span aria-hidden>{s.icon}</span>{t(`status.${status}`)}</span>;
 }
 
 export function hiColor(h: number | null | undefined) {

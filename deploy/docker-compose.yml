@@ -25,6 +25,8 @@ services:
       DB_INGESTION_PASSWORD: ${DB_INGESTION_PASSWORD}
       DB_EQUIPMENT_PASSWORD: ${DB_EQUIPMENT_PASSWORD}
       DB_KEYCLOAK_PASSWORD: ${DB_KEYCLOAK_PASSWORD}
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "effective_cache_size=1536MB", "-c", "work_mem=16MB", "-c", "max_connections=150", "-c", "log_min_duration_statement=500", "-c", "password_encryption=scram-sha-256"]
     volumes:
       - pgdata:/var/lib/postgresql
       - ./postgres/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
@@ -55,6 +57,7 @@ services:
       DEMO_ENGINEER_PASSWORD: ${DEMO_ENGINEER_PASSWORD}
       DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD}
       DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD}
+      KC_ADMIN_SVC_SECRET: ${KC_ADMIN_SVC_SECRET}
     volumes:
       - ./keycloak/uc34-realm.json:/opt/keycloak/data/import/uc34-realm.json:ro
     depends_on:
@@ -96,7 +99,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        for t in telemetry.raw fusion.windows baseline.alarms telemetry.labels; do
+        for t in telemetry.raw fusion.windows baseline.alarms telemetry.labels integration.alert-events; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t --partitions 6 --replication-factor 1
         done
     restart: "no"
@@ -177,6 +180,13 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/uc34
       DB_EQUIPMENT_PASSWORD: ${DB_EQUIPMENT_PASSWORD}
       KAFKA_BOOTSTRAP: kafka:9092
+      FUSION_ENGINE_URL: http://fusion-engine:8000
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
+      KC_ADMIN_SVC_SECRET: ${KC_ADMIN_SVC_SECRET}
+      MINIO_URL: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}   # optional: Teams/Slack/SMS-gateway webhook for new alerts
     depends_on:
       postgres: { condition: service_healthy }
       kafka-init: { condition: service_completed_successfully }

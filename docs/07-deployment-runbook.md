@@ -58,6 +58,22 @@ python3 -m pip install httpx && python3 scripts/load_test.py --url http://localh
 | Reset everything (destroys data) | `docker compose … down -v` |
 | MQTT transport (optional) | `./scripts/mqtt-passwd.sh && MQTT_ENABLED=true docker compose … --profile mqtt up -d` |
 
+## 4a. Backup, recovery and retention
+
+| Task | Command |
+|---|---|
+| Back up PostgreSQL (app + Keycloak) and MinIO (models, documents) | `bash scripts/backup.sh /var/backups/uc34` (keeps the newest 14; set `KEEP=`) |
+| Schedule a daily backup | cron: `30 1 * * * cd /opt/uc34 && bash scripts/backup.sh /var/backups/uc34` |
+| Restore (replaces current data, asks for confirmation) | `bash scripts/restore.sh /var/backups/uc34/<timestamp>` |
+
+Retention inside the system: the `retention-purge` job deletes health history, threshold alarms and notifications older than the days set in Administration (default 30). Alerts and the audit trail are never purged. Kafka keeps raw telemetry for 48 hours.
+
+Neither script has been run yet. Test a backup and a restore on the server before relying on them.
+
+## 4b. Reporting access to the database
+
+BI tools can connect as `uc34_readonly` (password `DB_READONLY_PASSWORD` in `deploy/.env`). PostgreSQL is not published outside the Docker network; to reach it from another machine add `ports: ["5432:5432"]` to the `postgres` service and restrict the port in the firewall. Views: `equipment.v_fleet_status`, `v_alert_daily`, `v_alarm_load_daily`, `v_health_hourly`.
+
 ## 5. Troubleshooting
 
 | Symptom | Likely cause | Fix |

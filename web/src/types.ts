@@ -97,7 +97,113 @@ export interface ModelInfo {
   metrics?: Partial<EvaluationReport>;
 }
 
+export interface RoleInfo {
+  role: string;
+  title: string;
+  responsibilities: string[];
+  permissions: string[];
+}
+
 export interface Me {
   username: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
   roles: string[];
+  roleDetails?: RoleInfo[];
+  sessionExpiresAt?: string | null;
+}
+
+export interface UserView {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  enabled: boolean;
+  roles: string[];
+}
+
+export interface NotificationView {
+  id: number;
+  ts: string;
+  assetId: string;
+  alertId: number | null;
+  severity: string;
+  message: string;
+  webhookStatus: string;
+}
+
+export interface ApprovalView {
+  id: number;
+  requestType: string;
+  subject: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedBy: string;
+  requestedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  note: string | null;
+}
+
+export interface DeviceView {
+  deviceId: string;
+  assetId: string;
+  enabled: boolean;
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+export interface AuditView {
+  id: number;
+  ts: string;
+  actor: string;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  details: string | null;
+}
+
+export interface SettingView {
+  key: string;
+  value: string;
+  defaultValue: string;
+  type: 'INT' | 'BOOL';
+  min: number;
+  max: number;
+  description: string;
+  editable: boolean;
+}
+
+export interface JobRunView {
+  id: number;
+  jobName: string;
+  triggeredBy: string;
+  startedAt: string;
+  status: string;
+  detail: string | null;
+}
+
+export interface JobsView {
+  jobs: Record<string, string>;
+  runs: JobRunView[];
+}
+
+export interface ConnectorView {
+  name: string;
+  direction: string;
+  endpoint: string;
+  enabled: boolean;
+  description: string;
+}
+
+export interface DocumentView {
+  id: number;
+  entityType: string;
+  entityId: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
 }

@@ -3,7 +3,10 @@
  * The evaluation report is the real hold-out result produced by fusion-engine; the live fleet is synthetic.
  */
 import report from './mockReport.json';
-import type { AlertView, AssetView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo, Mode } from './types';
+import type {
+  AlertView, ApprovalView, AssetView, AuditView, DeviceView, EvaluationReport, HealthPoint, LiveComparison, Me, ModelInfo, Mode,
+  ConnectorView, DocumentView, JobsView, NotificationView, RoleInfo, SettingView, UserView,
+} from './types';
 
 const ids = [...Array.from({ length: 10 }, (_, i) => `PMP-${String(i + 1).padStart(2, '0')}`),
   ...Array.from({ length: 10 }, (_, i) => `MOB-${String(i + 1).padStart(2, '0')}`)];
@@ -56,7 +59,46 @@ function view(id: string): AssetView {
   };
 }
 
-export const me = (): Promise<Me> => delay({ username: 'demo.engineer', roles: ['RELIABILITY_ENGINEER', 'OPERATOR'] });
+const ROLE_INFO: RoleInfo[] = [
+  { role: 'OPERATOR', title: 'Equipment Operator', responsibilities: ['Watch fleet health during the shift', 'Acknowledge alerts and note the action taken', 'Attach inspection photos and reports'],
+    permissions: ['View fleet, assets, alerts, comparison', 'Acknowledge alerts', 'Upload documents', 'Export CSV'] },
+  { role: 'RELIABILITY_ENGINEER', title: 'Reliability Engineer', responsibilities: ['Diagnose faults from drivers and trends', 'Resolve alerts with a resolution note', 'Retrain models and request or approve activation'],
+    permissions: ['Everything an operator can do', 'Resolve alerts', 'Retrain models', 'Request and approve model activation', 'Delete documents'] },
+  { role: 'PLANT_MANAGER', title: 'Fleet / Plant Manager', responsibilities: ['Review fleet health and alert load', 'Track false-alarm reduction against the baseline'],
+    permissions: ['View fleet, assets, alerts, comparison', 'Export CSV'] },
+  { role: 'ADMIN', title: 'Administrator', responsibilities: ['Create users and assign roles', 'Manage devices and their keys', 'Maintain settings, feature flags and jobs', 'Review the audit trail'],
+    permissions: ['User management', 'Device management', 'Settings and feature flags', 'Run jobs', 'Audit trail and its export', 'Approve model activation'] },
+];
+export const roleMatrix = () => delay(ROLE_INFO);
+export const me = (): Promise<Me> =>
+  delay({ username: 'demo.engineer', firstName: 'Demo', lastName: 'Engineer', email: 'demo.engineer@uc34.local',
+    roles: ['OPERATOR', 'RELIABILITY_ENGINEER', 'ADMIN'], roleDetails: ROLE_INFO.filter((r) => r.role !== 'PLANT_MANAGER'),
+    sessionExpiresAt: new Date(Date.now() + 14 * 60_000).toISOString() });
+const userList: UserView[] = [
+  { id: 'u1', username: 'admin', firstName: 'Demo', lastName: 'Admin', email: 'admin@uc34.local', enabled: true, roles: ['OPERATOR', 'RELIABILITY_ENGINEER', 'PLANT_MANAGER', 'ADMIN'] },
+  { id: 'u2', username: 'engineer', firstName: 'Demo', lastName: 'Engineer', email: 'engineer@uc34.local', enabled: true, roles: ['OPERATOR', 'RELIABILITY_ENGINEER'] },
+  { id: 'u3', username: 'manager', firstName: 'Demo', lastName: 'Manager', email: 'manager@uc34.local', enabled: true, roles: ['PLANT_MANAGER'] },
+  { id: 'u4', username: 'operator', firstName: 'Demo', lastName: 'Operator', email: 'operator@uc34.local', enabled: true, roles: ['OPERATOR'] },
+];
+export const users = () => delay(userList);
+export function createUser(u: { username: string; firstName: string; lastName: string; email: string; roles: string[] }) {
+  const user: UserView = { id: `u${userList.length + 1}`, enabled: true, ...u };
+  userList.push(user);
+  return delay({ user, temporaryPassword: 'Sample-Temp-Pass1' });
+}
+export function setUserRoles(id: string, roles: string[]) {
+  const u = userList.find((x) => x.id === id)!;
+  u.roles = roles;
+  return delay(u);
+}
+export function setUserEnabled(id: string, enabled: boolean) {
+  const u = userList.find((x) => x.id === id)!;
+  u.enabled = enabled;
+  return delay(u);
+}
+export function resetUserPassword(id: string) {
+  return delay({ user: userList.find((x) => x.id === id)!, temporaryPassword: 'Sample-Temp-Pass2' });
+}
 export const assets = () => delay(ids.map(view));
 export const asset = (id: string) => delay(view(id));
 export function health(id: string, minutes: number): Promise<HealthPoint[]> {
@@ -93,4 +135,87 @@ export function comparison(hours: number): Promise<LiveComparison> {
 }
 export const evaluation = () => delay(report as unknown as EvaluationReport);
 export const models = (): Promise<ModelInfo[]> =>
-  delay([{ version: 'v20261217-1800', createdAt: t0 / 1000, trainedBy: 'bootstrap', active: true, metrics: report as never }]);
+  delay([
+    { version: 'v20261217-1130', createdAt: t0 / 1000 - 7200, trainedBy: 'bootstrap', active: true, metrics: report as never },
+    { version: 'v20261217-1800', createdAt: t0 / 1000, trainedBy: 'demo.engineer', active: false, metrics: report as never },
+  ]);
+
+const approvalList: ApprovalView[] = [
+  { id: 3, requestType: 'MODEL_ACTIVATION', subject: 'v20261217-1410', status: 'PENDING', requestedBy: 'admin',
+    requestedAt: new Date(t0 - 900_000).toISOString(), decidedBy: null, decidedAt: null, note: 'Retrained after sensor recalibration' },
+];
+export const approvals = () => delay(approvalList);
+export function requestActivation(version: string) {
+  const a: ApprovalView = { id: approvalList.length + 3, requestType: 'MODEL_ACTIVATION', subject: version, status: 'PENDING',
+    requestedBy: 'demo.engineer', requestedAt: new Date().toISOString(), decidedBy: null, decidedAt: null, note: null };
+  approvalList.unshift(a);
+  return delay(a);
+}
+export function decide(id: number, decision: 'approve' | 'reject') {
+  const a = approvalList.find((x) => x.id === id)!;
+  a.status = decision === 'approve' ? 'APPROVED' : 'REJECTED';
+  a.decidedBy = 'demo.engineer';
+  a.decidedAt = new Date().toISOString();
+  return delay(a);
+}
+export const notifications = (): Promise<NotificationView[]> =>
+  delay(alertList.map((a) => ({ id: a.id, ts: a.createdAt, assetId: a.assetId, alertId: a.id, severity: a.severity,
+    message: `${a.severity} alert on ${a.assetId}: ${a.explanation}`, webhookStatus: 'NOT_CONFIGURED' })));
+const deviceList: DeviceView[] = ids.map((a) => ({ deviceId: `dev-${a}`, assetId: a, enabled: true,
+  createdAt: new Date(t0 - 86_400_000).toISOString(), lastSeenAt: new Date(t0).toISOString() }));
+export const devices = () => delay(deviceList);
+export function disableDevice(id: string) {
+  const d = deviceList.find((x) => x.deviceId === id);
+  if (d) d.enabled = false;
+  return delay({});
+}
+export const audit = (): Promise<AuditView[]> =>
+  delay([
+    { id: 12, ts: new Date(t0 - 60_000).toISOString(), actor: 'operator', action: 'alert.acknowledge', entityType: 'alert', entityId: '38', details: '{"assetId":"MOB-04"}' },
+    { id: 11, ts: new Date(t0 - 93_000).toISOString(), actor: 'system', action: 'alert.create', entityType: 'alert', entityId: '41', details: '{"assetId":"PMP-07"}' },
+    { id: 10, ts: new Date(t0 - 900_000).toISOString(), actor: 'admin', action: 'approval.request', entityType: 'approval', entityId: '3', details: '{"subject":"v20261217-1410"}' },
+  ]);
+const settingList: SettingView[] = [
+  { key: 'alert.k', value: '3', defaultValue: '3', type: 'INT', min: 1, max: 30, description: 'Abnormal windows needed to open an alert', editable: true },
+  { key: 'alert.n', value: '5', defaultValue: '5', type: 'INT', min: 1, max: 30, description: 'Out of this many consecutive windows', editable: true },
+  { key: 'alert.clearWindows', value: '120', defaultValue: '120', type: 'INT', min: 10, max: 3600, description: 'Normal seconds before the condition clears', editable: true },
+  { key: 'alert.cooldownSeconds', value: '600', defaultValue: '600', type: 'INT', min: 0, max: 86400, description: 'Re-open instead of a new alert within seconds', editable: true },
+  { key: 'retention.healthDays', value: '30', defaultValue: '30', type: 'INT', min: 1, max: 3650, description: 'Days of health history to keep', editable: true },
+  { key: 'retention.alarmDays', value: '30', defaultValue: '30', type: 'INT', min: 1, max: 3650, description: 'Days of threshold alarms and notifications to keep', editable: true },
+  { key: 'flag.notifications', value: 'true', defaultValue: 'true', type: 'BOOL', min: 0, max: 1, description: 'Feature flag: create notifications for new alerts', editable: true },
+  { key: 'flag.exports', value: 'true', defaultValue: 'true', type: 'BOOL', min: 0, max: 1, description: 'Feature flag: allow CSV exports', editable: true },
+  { key: 'flag.integrationEvents', value: 'true', defaultValue: 'true', type: 'BOOL', min: 0, max: 1, description: 'Feature flag: publish alert events for other products', editable: true },
+  { key: 'notify.webhookConfigured', value: 'false', defaultValue: 'false', type: 'BOOL', min: 0, max: 1, description: 'Notification webhook configured (set at deployment)', editable: false },
+];
+export const settings = () => delay(settingList);
+export function updateSetting(key: string, value: string) {
+  const s = settingList.find((x) => x.key === key)!;
+  s.value = value;
+  return delay(s);
+}
+const jobState: JobsView = {
+  jobs: { 'retention-purge': 'Daily 02:00 · delete history older than the retention settings', 'daily-summary': 'Daily 08:00 · fleet summary of the last 24 h as a notification' },
+  runs: [{ id: 2, jobName: 'daily-summary', triggeredBy: 'schedule', startedAt: new Date(t0 - 5 * 3600e3).toISOString(), status: 'OK', detail: 'Daily summary: 4 fusion alerts and 8,410 threshold alarms in the last 24 h.' },
+    { id: 1, jobName: 'retention-purge', triggeredBy: 'schedule', startedAt: new Date(t0 - 11 * 3600e3).toISOString(), status: 'OK', detail: 'deleted health_sample=0 threshold_alarm=0 notification=0 job_run=0' }],
+};
+export const jobs = () => delay(jobState);
+export function runJob(name: string) {
+  jobState.runs.unshift({ id: jobState.runs.length + 1, jobName: name, triggeredBy: 'demo.engineer', startedAt: new Date().toISOString(), status: 'OK', detail: 'Sample run' });
+  return delay({});
+}
+export const connectors = (): Promise<ConnectorView[]> =>
+  delay([
+    { name: 'Alert events', direction: 'Outbound', endpoint: 'Kafka topic integration.alert-events', enabled: true, description: 'Alert opened, acknowledged and resolved events (schema uc34.alert-event.v1)' },
+    { name: 'Alert webhook', direction: 'Outbound', endpoint: 'NOTIFY_WEBHOOK_URL', enabled: false, description: 'Posts each new alert to a chat or SMS-gateway webhook' },
+    { name: 'Generic telemetry', direction: 'Inbound', endpoint: 'POST /ingest/v1/connectors/generic', enabled: true, description: 'One record per timestamp with many signals, as fleet and CAN/GPS gateways send' },
+    { name: 'Health and alerts API', direction: 'Outbound', endpoint: 'GET /api/v1/assets, /api/v1/alerts', enabled: true, description: 'REST read access for other products, with a Keycloak token' },
+  ]);
+const docList: DocumentView[] = [
+  { id: 1, entityType: 'asset', entityId: 'PMP-07', filename: 'bearing-inspection-nov.pdf', contentType: 'application/pdf', sizeBytes: 482_113, uploadedBy: 'engineer', uploadedAt: new Date(t0 - 20 * 86_400e3).toISOString() },
+];
+export const documents = (entityId: string) => delay(docList.filter((d) => d.entityId === entityId));
+export function uploadDocument(entityId: string, filename: string, size: number) {
+  const d: DocumentView = { id: docList.length + 1, entityType: 'asset', entityId, filename, contentType: 'application/octet-stream', sizeBytes: size, uploadedBy: 'demo.engineer', uploadedAt: new Date().toISOString() };
+  docList.unshift(d);
+  return delay(d);
+}

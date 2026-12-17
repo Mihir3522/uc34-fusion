@@ -1,5 +1,0 @@
-# ingestion service reads all device topics
-user ingestion
-topic read devices/+/telemetry
-# each device may only publish to its own topic (username = device id)
-pattern write devices/%u/telemetry

@@ -5,6 +5,10 @@ server:
 spring:
   application:
     name: equipment-api
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   threads:
     virtual:
       enabled: true
@@ -37,10 +41,27 @@ spring:
           audiences: ${OIDC_AUDIENCE:uc34-api}
 
 uc34:
+  fusion-engine-url: ${FUSION_ENGINE_URL:http://fusion-engine:8000}
+  notify:
+    webhook-url: ${NOTIFY_WEBHOOK_URL:}
+  keycloak:
+    admin-url: ${KEYCLOAK_ADMIN_URL:http://keycloak:8080/auth}
+    realm: uc34
+    admin-client-id: uc34-admin-svc
+    admin-client-secret: ${KC_ADMIN_SVC_SECRET:}
+  documents:
+    endpoint: ${MINIO_URL:http://minio:9000}
+    access-key: ${MINIO_ACCESS_KEY:}
+    secret-key: ${MINIO_SECRET_KEY:}
+    bucket: documents
+  jobs:
+    retention-cron: ${RETENTION_CRON:0 0 2 * * *}
+    summary-cron: ${SUMMARY_CRON:0 0 8 * * *}
   topics:
     windows: ${TOPIC_FUSION_WINDOWS:fusion.windows}
     baseline: ${TOPIC_BASELINE_ALARMS:baseline.alarms}
     labels: ${TOPIC_TELEMETRY_LABELS:telemetry.labels}
+    integration: ${TOPIC_INTEGRATION:integration.alert-events}
   alerts:
     k: ${ALERT_K:3}
     n: ${ALERT_N:5}

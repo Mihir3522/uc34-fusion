@@ -8,7 +8,7 @@ export const userManager = new UserManager({
   redirect_uri: `${window.location.origin}/`,
   post_logout_redirect_uri: `${window.location.origin}/`,
   response_type: 'code',
-  scope: 'openid profile',
+  scope: 'openid profile email',
   automaticSilentRenew: true,
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
 });
@@ -39,6 +39,17 @@ export function accessToken(): string | undefined {
   return current?.access_token;
 }
 
+/** Ends the session at Keycloak (single sign-out) and returns to the sign-in page. */
 export function signOut(): Promise<void> {
+  try {
+    window.sessionStorage.removeItem('uc34.session-recorded');
+  } catch {
+    /* ignore */
+  }
   return userManager.signoutRedirect();
+}
+
+/** Keycloak's own account page: change password, set up two-factor sign-in, see active sessions. */
+export function accountUrl(): string {
+  return `${config.oidcAuthority}/account`;
 }

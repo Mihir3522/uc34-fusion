@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api';
+import { t } from '../i18n';
 import { fmt, pct, usePoll } from '../components/ui';
 import type { MethodResult } from '../types';
 
@@ -42,9 +43,10 @@ export default function Comparison() {
     <>
       <div className="page-head">
         <div>
-          <h1>Threshold vs fusion</h1>
+          <h1>{t('nav.comparison')}</h1>
           <div className="sub">DOM-06 · same assets, same period, same ground truth</div>
         </div>
+        <button className="btn" onClick={() => api.download('comparison', hours)}>{t('btn.export')}</button>
       </div>
 
       {r && (

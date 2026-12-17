@@ -38,6 +38,27 @@ Build under test: commit of 17 Dec 2026 · model config: warm-up-aware Gaussian,
 - Cavitation (a pressure drop combined with more vibration) is invisible to per-sensor HIGH limits.
 - The median lowest health index during a fault is 2.4.
 
+### 2.1 Confirmation on data never used for tuning (`docs/evidence/evaluation_confirmation_seed3.json`)
+
+The margin and the warm-up design were tuned while looking at the hold-out set above, so its figures are optimistic. A second 24 h set (seed 3, hours 28–52, 117 faults) was generated afterwards and evaluated once.
+
+| Method | False alarms | FA/asset/day | Precision | Recall | F1 | Mean delay |
+|---|---|---|---|---|---|---|
+| Threshold baseline | 8,730 | 436.5 | 0.23 | 0.62 | 0.33 | 228 s |
+| **Multisensor fusion** | **18** | **0.90** | **0.86** | **1.00** | **0.93** | **108 s** |
+
+False-alarm reduction 99.8 %; mode accuracy 99.3 %; all 117 faults detected.
+
+### 2.2 Benchmark against PyOD detectors (`docs/evidence/pyod_benchmark.json`)
+
+Same data, features, mode detector, transition guard and alert policy (`scripts/benchmark_pyod.py`). The PyOD detectors use the 99.9th percentile of their own training scores as threshold and were not tuned further.
+
+| Detector | F1 | Precision | Recall | FA/asset/day | Window ROC-AUC | Window average precision |
+|---|---|---|---|---|---|---|
+| **Per-asset, per-mode Gaussian (this system)** | **0.91** | 0.84 | 0.99 | 1.05 | 0.987 | 0.89 |
+| PyOD ECOD | 0.62 | 0.54 | 0.72 | 3.30 | 0.940 | 0.55 |
+| PyOD Isolation Forest | 0.30 | 0.20 | 0.53 | 10.30 | 0.914 | 0.46 |
+
 ## 3. Real-time end-to-end test (`docs/evidence/e2e_local.json`)
 
 **Setup.** The live simulator (20 assets, wall-clock time) posts HTTP batches to an ingestion stand-in. The stand-in uses the same device-key check as `ingestion-service`. Batches feed the streaming fusion engine and then the alert policy. The run lasted 1,320 s; a bearing fault was injected on PMP-07 at t = 700 s, after it had been running in load for more than 10 min.
@@ -60,13 +81,14 @@ An earlier 10-minute run (`e2e_local_10min_unsettled.json`) restarted the engine
 
 | Suite | Result |
 |---|---|
-| fusion-engine pytest (windowing, models, policy, streaming == batch, API/auth) | **24 passed** |
+| fusion-engine pytest (windowing, models, policy, streaming == batch, API/auth, maker-checker) | **25 passed** |
 | ruff lint + security rules (S) on fusion-engine | clean |
-| Java unit tests: AlertPolicy, ExplanationBuilder, ComparisonCalculator, DeviceKeys, TelemetryValidator | **16 passed** (compiled with JDK 21 against a JUnit stand-in; see §5) |
-| Java syntax parse (tree-sitter) of all 58 Java files | 0 errors |
-| SQL migrations applied to PostgreSQL | OK (20 assets seeded) |
+| Java unit tests: AlertPolicy, ExplanationBuilder, ComparisonCalculator, Csv, ApprovalRules, SettingRules, DocumentRules, UserRules, GenericConnectorMapper, DeviceKeys, TelemetryValidator | **34 passed** (compiled with JDK 21 against a JUnit stand-in; see §5) |
+| Java syntax parse (tree-sitter) of all 99 Java files | 0 errors |
+| Database on **PostgreSQL 18.7**: `database/install.sh`, `verify.sql` (8 integrity rules refuse bad data), deployment init script, server settings, the application's typical writes, read-only role | OK |
+| Same scripts on PostgreSQL 16.15 | OK |
 | React: `tsc -b` strict + `vite build` | OK |
-| UI render check (Playwright, mock data): fleet, alerts, asset, comparison, models | Rendered, no app console errors |
+| UI render check (Playwright, mock data): fleet, alerts, asset, comparison, models, notifications, administration (setting save, run job), help, documents, profile, users (create, change role), language switch | Rendered, no app console errors |
 | `docker compose config` | valid (14 images) |
 | Key derivation Java ↔ Python | identical (test vector) |
 
@@ -81,9 +103,15 @@ These steps need Maven Central and Docker, which the build workspace did not hav
 | 3 | Smoke test (sign-in, 401, 20 HI, explained alert, latency ≤ 5 s) | `./scripts/smoke_test.sh` | ☐ |
 | 4 | Gateway → Java ingestion ≥ 1,000 msg/s | `scripts/load_test.py --rate 3000` | ☐ |
 | 5 | Trivy fs + image, gitleaks, SonarQube gate | CI pipeline | ☐ |
+| 6 | Common modules on the live stack: change a setting, run both jobs, upload and download a document, export CSV, approve a model as a second user, post to `/ingest/v1/connectors/generic`, read `integration.alert-events` | Dashboard + `docker compose exec kafka …` | ☐ |
+| 6a | Access journey on the live stack: sign in, forced password change for a new user, profile, create user, change roles, disable, sign out; confirm the audit entries | Dashboard as `admin` and as the new user | ☐ |
+| 7 | Backup then restore on a scratch copy | `bash scripts/backup.sh` · `bash scripts/restore.sh backups/<stamp>` | ☐ |
 
 ## 6. Known limitations
 
-- The data is synthetic (rule 5). The SKAB public dataset loader is a planned extension for external validation.
+- The data is synthetic (rule 5). The SKAB public dataset named in the brief has not been used; a loader is a planned extension.
+- Stream processing uses a plain Python Kafka consumer, not Faust, Bytewax or Flink (ADR-09). The anomaly model is not PyOD or an LSTM autoencoder (ADR-03; PyOD is benchmarked in §2.2).
+- Vault is not deployed; secrets come from a generated environment file.
+- None of the Spring code, the MinIO document store, the scheduled jobs or the backup scripts has run yet; §5 lists the checks.
 - Single-node Kafka and PostgreSQL in Compose. Production HA is designed in the Helm chart, with the platform services as dependencies.
 - Edge deployment is designed (portable JSON model export) but not built in this sprint.

@@ -146,7 +146,6 @@ def active_model(_: Principal = Depends(current_user)):
 class TrainRequest(BaseModel):
     trainHours: float = Field(4, ge=1, le=24)
     evalHours: float = Field(24, ge=0, le=72)
-    activate: bool = True
 
 
 @app.post("/ai/v1/models/train", status_code=202)
@@ -154,7 +153,8 @@ def train(req: TrainRequest, bg: BackgroundTasks,
           p: Principal = Depends(require("RELIABILITY_ENGINEER", "ADMIN"))):
     job_id = str(uuid.uuid4())
     S.jobs[job_id] = {"jobId": job_id, "status": "QUEUED", "requestedBy": p.username, "createdAt": time.time()}
-    bg.add_task(_train_and_register, req.trainHours, req.evalHours, p.username, req.activate, job_id)
+    # Maker-checker: a trained model is never activated automatically; a second person activates it.
+    bg.add_task(_train_and_register, req.trainHours, req.evalHours, p.username, False, job_id)
     log.info("AUDIT model.train requested by %s job=%s", p.username, job_id)
     return S.jobs[job_id]
 
@@ -171,6 +171,9 @@ def activate(version: str, p: Principal = Depends(require("RELIABILITY_ENGINEER"
     b = S.registry.load(version)
     if b is None:
         raise HTTPException(404, "Unknown version")
+    trained_by = (S.registry.metadata(version) or {}).get("trainedBy")
+    if trained_by and trained_by != "bootstrap" and trained_by.lower() == p.username.lower():
+        raise HTTPException(409, "Maker-checker: a model cannot be activated by the person who trained it")
     S.registry.activate(version)
     S.engine.swap_bundle(b)
     log.info("AUDIT model.activate %s by %s", version, p.username)

@@ -61,3 +61,18 @@ def test_auth_required_when_enabled(client):
         assert client.get("/healthz").status_code == 200
     finally:
         object.__setattr__(settings, "auth_disabled", True)
+
+
+def test_trainer_cannot_activate_own_model(client):
+    """Maker-checker: the person who trained a version cannot activate it."""
+    from app.core.models import ModelBundle
+
+    active = S.registry.active_version()
+    b = S.registry.load(active)
+    mine = ModelBundle(version="v-test-own", mode=b.mode, anomaly=b.anomaly)
+    S.registry.save(mine, None, "test-user")
+    assert client.post("/ai/v1/models/v-test-own/activate").status_code == 409
+    other = ModelBundle(version="v-test-other", mode=b.mode, anomaly=b.anomaly)
+    S.registry.save(other, None, "someone-else")
+    assert client.post("/ai/v1/models/v-test-other/activate").status_code == 200
+    assert client.post(f"/ai/v1/models/{active}/activate").status_code == 200

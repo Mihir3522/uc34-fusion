@@ -9,6 +9,25 @@ Open `http://<server>:9080` and sign in with your Keycloak account.
 | Fleet / Plant Manager | `manager` | Fleet, alerts and the comparison page (read-only) |
 | Administrator | `admin` | Everything, plus devices and the audit log (API) |
 
+## Signing in and out
+
+1. Open the address. You are taken to the sign-in page.
+2. Enter your username and password. If an administrator gave you a temporary password, you are asked to choose a new one (at least 10 characters).
+3. After sign-in you land on Fleet health. The menu shows only what your roles allow.
+4. You are signed out automatically after 30 minutes without activity.
+5. To leave, select **Sign out** in the menu or on My profile.
+
+## My profile
+
+Select your name at the bottom of the menu. The page shows your account details, what each of your roles is responsible for and allowed to do, your language, and a link to change your password or set up two-factor sign-in.
+
+## Users and roles (administrator)
+
+- **Add a user:** enter username, email, name and at least one role. A temporary password is shown once; pass it to the user.
+- **Change roles:** tick or untick a role in the user's row. The user is signed out and gets the new roles at next sign-in.
+- **Reset password / Disable:** per user. You cannot disable yourself or remove your own Administrator role.
+- The **Roles and responsibilities** table on the same page describes the four roles.
+
 ## Fleet health (home)
 
 Each tile is one asset. It shows:
@@ -56,3 +75,40 @@ Both are recorded in the audit log.
 
 - **Retrain from history:** fits new per-asset, per-mode models, evaluates them on hold-out data, stores them in the model registry and activates them.
 - **Activate:** switch back to an earlier version at any time (instant rollback).
+
+## Notifications
+
+Every opened alert appears here once, newest first. If an administrator has configured a webhook, the same message is also sent there (for example to a Teams or Slack channel).
+
+## Exports
+
+**Export CSV** on Alerts, Threshold vs fusion and Administration downloads the data shown, for the selected period. Each export is recorded in the audit trail.
+
+## Model approvals (engineer)
+
+A retrained model does not go live by itself:
+1. One engineer selects **Request activation** on the new version.
+2. A **different** engineer or administrator selects **Approve** (or Reject) under Activation approvals.
+3. On approval the model becomes active immediately.
+
+The person who requested, and the person who trained the model, cannot approve it.
+
+## Administration (administrator)
+
+- **Devices:** rotate a device key (the new key is shown once) or disable a device.
+- **Audit trail:** the latest actions; Export CSV downloads up to 5,000 entries.
+- **Settings and feature flags:** change the alert-policy values and retention days, or switch notifications, exports and integration events on or off. A change applies within 30 seconds and is audited.
+- **Background jobs:** see the last runs and start a job with **Run now**.
+- **Connectors:** the links to other systems and whether each is on.
+
+## Language
+
+Choose English, हिन्दी or ગુજરાતી at the bottom of the menu. Menus, headings, status labels and main buttons change; alert explanations stay in English.
+
+## Documents
+
+On an asset page, **Documents** lists the files attached to that asset. Operators and engineers can attach a pdf, png, jpg, txt or csv file up to 10 MB; engineers can delete one (API).
+
+## Help
+
+**Help** in the menu shows short step-by-step guidance for the tasks your role allows.

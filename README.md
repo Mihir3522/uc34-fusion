@@ -38,6 +38,15 @@ Platform: Keycloak, APISIX, Kafka, Valkey, MinIO, PostgreSQL 18, Prometheus, Gra
 | DOM-05 Health Index & Alerts | `fusion-engine` (HI) + `services/equipment-api` (alert policy, lifecycle) |
 | DOM-06 Comparison Analytics | `services/equipment-api/.../comparison`, `fusion-engine/app/core/pipeline.py` |
 
+## Common platform modules
+
+All 29 common modules have an implementation; depth varies.
+
+| Status | Modules |
+|---|---|
+| Built | Identity & Access, Role & Permission, Audit Trail, Dashboard & Visualisation, API Gateway, Data Ingestion & Processing, Event Streaming, Model Registry & Serving, AI Evaluation & Benchmarking, Observability, Test Automation, Notification Service, Reporting & Export, Administration Console, Workflow & Approval (maker-checker), Localization (en / hi / gu), **Configuration & Feature Flags**, **Scheduler & Background Jobs**, **File & Document Management**, **Help & User Guidance**, **Product & External Connectors**, **Backup, Recovery & Retention** |
+| Basic | User/Organisation/Tenant management (user and role management built; single organisation and tenant), Master & Reference Data (seeded assets), Human-in-the-Loop Review (acknowledge / resolve / approve), AI Observability & Cost (metrics, no cost), Security Services (no Vault deployed), CI/CD and Deployment (written, to be run on the server) |
+
 ## Quick start
 
 ```bash
@@ -63,6 +72,7 @@ The full runbook is `docs/07-deployment-runbook.md`.
 | `docs/08-user-guide.md` | How each role uses it |
 | `docs/09-demo-script.md` | Jury demo |
 | `docs/10-change-log.md` | Iteration notes |
+| `database/README.md` | PostgreSQL 18 database: roles, tables, integrity rules, views, standalone install |
 
 ## Rules of play compliance
 

@@ -3,6 +3,7 @@ package com.amnex.uc34.equipment.alert;
 import com.amnex.uc34.equipment.audit.AuditService;
 import com.amnex.uc34.equipment.common.Json;
 import com.amnex.uc34.equipment.config.SecurityConfig;
+import com.amnex.uc34.equipment.connector.IntegrationPublisher;
 import jakarta.validation.constraints.Size;
 import java.security.Principal;
 import java.util.List;
@@ -27,8 +28,10 @@ public class AlertController {
     private final AlertRepository repo;
     private final AuditService audit;
     private final Json json;
+    private final IntegrationPublisher integration;
 
-    public AlertController(AlertRepository repo, AuditService audit, Json json) {
+    public AlertController(AlertRepository repo, AuditService audit, Json json, IntegrationPublisher integration) {
+        this.integration = integration;
         this.repo = repo;
         this.audit = audit;
         this.json = json;
@@ -65,6 +68,7 @@ public class AlertController {
         }
         audit.record(who.getName(), "alert.acknowledge", "alert", String.valueOf(id),
                 Map.of("assetId", a.getAssetId(), "note", req == null || req.note() == null ? "" : req.note()));
+        integration.publish("alert.acknowledged", a);
         return view(a);
     }
 
@@ -80,6 +84,7 @@ public class AlertController {
         }
         audit.record(who.getName(), "alert.resolve", "alert", String.valueOf(id),
                 Map.of("assetId", a.getAssetId(), "note", req == null || req.note() == null ? "" : req.note()));
+        integration.publish("alert.resolved", a);
         return view(a);
     }
 
