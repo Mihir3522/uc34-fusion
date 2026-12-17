@@ -1,0 +1,11 @@
+# Default-deny ingress inside the release; only the gateway namespace and in-release traffic are allowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: uc34-default }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/part-of: uc34 } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/part-of: uc34 } }
+        - namespaceSelector: { matchLabels: { uc34-gateway: "true" } }

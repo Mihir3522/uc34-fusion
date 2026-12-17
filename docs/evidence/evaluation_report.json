@@ -1,0 +1,273 @@
+{
+ "testHours": 24.0,
+ "assets": 20,
+ "graceSeconds": 120.0,
+ "methods": {
+  "fusion": {
+   "precision": 0.8372,
+   "recall": 0.9908,
+   "f1": 0.9076,
+   "alarms": 129,
+   "falseAlarms": 21,
+   "events": 109,
+   "detectedEvents": 108,
+   "falseAlarmsPerAssetPerDay": 1.05,
+   "meanDetectionDelayS": 96.5
+  },
+  "threshold": {
+   "precision": 0.2438,
+   "recall": 0.633,
+   "f1": 0.352,
+   "alarms": 11230,
+   "falseAlarms": 8492,
+   "events": 109,
+   "detectedEvents": 69,
+   "falseAlarmsPerAssetPerDay": 424.644,
+   "meanDetectionDelayS": 171.8
+  },
+  "threshold_tuned": {
+   "precision": 1.0,
+   "recall": 0.2202,
+   "f1": 0.3609,
+   "alarms": 26,
+   "falseAlarms": 0,
+   "events": 109,
+   "detectedEvents": 24,
+   "falseAlarmsPerAssetPerDay": 0.0,
+   "meanDetectionDelayS": 450.5
+  }
+ },
+ "falseAlarmReductionPct": 99.8,
+ "falseAlarmReductionVsTunedPct": null,
+ "recallByFaultType": {
+  "cavitation": {
+   "fusion": "37/37",
+   "threshold": "10/37",
+   "threshold_tuned": "0/37"
+  },
+  "bearing_wear": {
+   "fusion": "40/40",
+   "threshold": "40/40",
+   "threshold_tuned": "19/40"
+  },
+  "motor_overload": {
+   "fusion": "31/32",
+   "threshold": "19/32",
+   "threshold_tuned": "5/32"
+  }
+ },
+ "modeAccuracy": 0.9928,
+ "windowLevel": {
+  "precision": 0.8774,
+  "recall": 0.7999,
+  "f1": 0.8369
+ },
+ "healthIndexMinDuringFaults": {
+  "median": 2.4
+ },
+ "perAsset": [
+  {
+   "assetId": "PMP-01",
+   "events": 6,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 6,
+   "thresholdFalseAlarms": 67,
+   "thresholdAlarms": 327,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 2
+  },
+  {
+   "assetId": "PMP-02",
+   "events": 7,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 7,
+   "thresholdFalseAlarms": 60,
+   "thresholdAlarms": 306,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 3
+  },
+  {
+   "assetId": "PMP-03",
+   "events": 6,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 6,
+   "thresholdFalseAlarms": 58,
+   "thresholdAlarms": 280,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 3
+  },
+  {
+   "assetId": "PMP-04",
+   "events": 4,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 4,
+   "thresholdFalseAlarms": 64,
+   "thresholdAlarms": 89,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "PMP-05",
+   "events": 6,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 6,
+   "thresholdFalseAlarms": 63,
+   "thresholdAlarms": 67,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "PMP-06",
+   "events": 9,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 8,
+   "thresholdFalseAlarms": 63,
+   "thresholdAlarms": 121,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 1
+  },
+  {
+   "assetId": "PMP-07",
+   "events": 4,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 4,
+   "thresholdFalseAlarms": 79,
+   "thresholdAlarms": 108,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "PMP-08",
+   "events": 5,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 5,
+   "thresholdFalseAlarms": 68,
+   "thresholdAlarms": 120,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "PMP-09",
+   "events": 6,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 6,
+   "thresholdFalseAlarms": 54,
+   "thresholdAlarms": 319,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 4
+  },
+  {
+   "assetId": "PMP-10",
+   "events": 7,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 7,
+   "thresholdFalseAlarms": 67,
+   "thresholdAlarms": 190,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 1
+  },
+  {
+   "assetId": "MOB-01",
+   "events": 5,
+   "fusionFalseAlarms": 5,
+   "fusionAlarms": 10,
+   "thresholdFalseAlarms": 988,
+   "thresholdAlarms": 1013,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "MOB-02",
+   "events": 3,
+   "fusionFalseAlarms": 4,
+   "fusionAlarms": 7,
+   "thresholdFalseAlarms": 1030,
+   "thresholdAlarms": 1160,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 2
+  },
+  {
+   "assetId": "MOB-03",
+   "events": 7,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 7,
+   "thresholdFalseAlarms": 344,
+   "thresholdAlarms": 511,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 2
+  },
+  {
+   "assetId": "MOB-04",
+   "events": 7,
+   "fusionFalseAlarms": 2,
+   "fusionAlarms": 9,
+   "thresholdFalseAlarms": 1175,
+   "thresholdAlarms": 1344,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 2
+  },
+  {
+   "assetId": "MOB-05",
+   "events": 6,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 6,
+   "thresholdFalseAlarms": 444,
+   "thresholdAlarms": 724,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 2
+  },
+  {
+   "assetId": "MOB-06",
+   "events": 1,
+   "fusionFalseAlarms": 3,
+   "fusionAlarms": 4,
+   "thresholdFalseAlarms": 502,
+   "thresholdAlarms": 502,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "MOB-07",
+   "events": 6,
+   "fusionFalseAlarms": 3,
+   "fusionAlarms": 9,
+   "thresholdFalseAlarms": 511,
+   "thresholdAlarms": 685,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 1
+  },
+  {
+   "assetId": "MOB-08",
+   "events": 4,
+   "fusionFalseAlarms": 4,
+   "fusionAlarms": 8,
+   "thresholdFalseAlarms": 769,
+   "thresholdAlarms": 1113,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 3
+  },
+  {
+   "assetId": "MOB-09",
+   "events": 2,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 2,
+   "thresholdFalseAlarms": 554,
+   "thresholdAlarms": 561,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  },
+  {
+   "assetId": "MOB-10",
+   "events": 8,
+   "fusionFalseAlarms": 0,
+   "fusionAlarms": 8,
+   "thresholdFalseAlarms": 1532,
+   "thresholdAlarms": 1690,
+   "threshold_tunedFalseAlarms": 0,
+   "threshold_tunedAlarms": 0
+  }
+ ],
+ "evaluationSeconds": 4.3,
+ "trainHours": 4,
+ "modelVersion": "v1.0.0-eval"
+}

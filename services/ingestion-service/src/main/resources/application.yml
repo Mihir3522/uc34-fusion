@@ -1,0 +1,70 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: ingestion-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/uc34}
+    username: ${DB_INGESTION_USER:ingestion}
+    password: ${DB_INGESTION_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema
+  flyway:
+    schemas: ingestion
+    default-schema: ingestion
+  data:
+    redis:
+      host: ${VALKEY_HOST:valkey}
+      port: 6379
+      password: ${VALKEY_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:kafka:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: 1
+      compression-type: lz4
+      properties:
+        linger.ms: 10
+        batch.size: 131072
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER}
+          jwk-set-uri: ${OIDC_JWKS_URL}
+          audiences: ${OIDC_AUDIENCE:uc34-api}
+
+uc34:
+  ingest:
+    topic-raw: ${TOPIC_TELEMETRY_RAW:telemetry.raw}
+    topic-labels: ${TOPIC_TELEMETRY_LABELS:telemetry.labels}
+    max-batch-readings: 10000
+    max-readings-per-second: ${MAX_READINGS_PER_SECOND:5000}
+    max-clock-skew-seconds: 600
+    bootstrap-secret: ${DEVICE_BOOTSTRAP_SECRET:}
+    bootstrap-assets: ${DEVICE_BOOTSTRAP_ASSETS:PMP-01,PMP-02,PMP-03,PMP-04,PMP-05,PMP-06,PMP-07,PMP-08,PMP-09,PMP-10,MOB-01,MOB-02,MOB-03,MOB-04,MOB-05,MOB-06,MOB-07,MOB-08,MOB-09,MOB-10}
+  mqtt:
+    enabled: ${MQTT_ENABLED:false}
+    broker-url: ${MQTT_BROKER_URL:tcp://mosquitto:1883}
+    username: ${MQTT_SERVICE_USER:ingestion}
+    password: ${MQTT_SERVICE_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
