@@ -1,0 +1,10 @@
+ Image uc34/web:1.0.0 Building 
+ Image uc34/ingestion-service:1.0.0 Building 
+ Image uc34/fusion-engine:1.0.0 Building 
+ Image uc34/equipment-api:1.0.0 Building 
+ Image uc34/simulator:1.0.0 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.34kB done
+#1 DONE 0.0s
+resolve : lstat /workspaces/uc34-fusion/simulator: no such file or directory
+
